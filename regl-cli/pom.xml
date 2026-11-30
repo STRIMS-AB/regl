@@ -6,7 +6,7 @@
 
     <groupId>dev.regl</groupId>
     <artifactId>regl-cli</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <packaging>jar</packaging>
 
     <name>regl-cli</name>
@@ -60,7 +60,7 @@
         <dependency>
             <groupId>dev.regl</groupId>
             <artifactId>regl-java</artifactId>
-            <version>0.1.0</version>
+            <version>0.1.1</version>
         </dependency>
 
         <!--

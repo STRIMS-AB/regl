@@ -4,6 +4,26 @@ const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const UUID_PATTERN = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const LANG_TAG_PATTERN = /^[a-zA-Z]{2,3}(-[a-zA-Z]{3}(-[a-zA-Z]{3}){0,2})?(-[a-zA-Z]{4})?(-[a-zA-Z]{2}|-[0-9]{3})?(-([a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(-x(-[a-zA-Z0-9]{1,8})+)?$/;
 
+/**
+ * The ISO date-time form: the token pattern of an ISO-8601 date-time in UTC. A value in it
+ * may carry a fraction of a second after its seconds, one to nine digits; `Z` is a literal.
+ */
+const ISO_DATETIME_FORM = 'YYYY-MM-DDTHH:mm:ssZ';
+const ISO_DATETIME_FORM_VALUE = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?Z$/;
+
+/**
+ * Whether a value is written in the ISO date-time form, as the Java engine's
+ * `TemporalFormats.parse` reads it: the fields within their ranges, and nothing after
+ * 24:00:00, the end of a day.
+ */
+function inIsoDateTimeForm(v: string): boolean {
+    const m = ISO_DATETIME_FORM_VALUE.exec(v);
+    if (!m) return false;
+    const [month, day, hour, minute, second] = m.slice(1, 6).map(Number);
+    if (month < 1 || month > 12 || day < 1 || day > 31 || minute > 59 || second > 59) return false;
+    return hour < 24 || (hour === 24 && minute === 0 && second === 0 && !/[1-9]/.test(m[6] ?? ''));
+}
+
 /** Same limit as the Java engine's `Regex.MAX_PATTERN_LENGTH`. */
 const MAX_PATTERN_LENGTH = 1000;
 const REGEX_CACHE_SIZE = 256;
@@ -168,6 +188,7 @@ export function registerBuiltIns() {
             if (typeof v !== 'string' || !p) return true;
             if (p === 'YYYY-MM-DD') return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
             if (p === 'HH:mm:ss') return /^\d{2}:\d{2}:\d{2}$/.test(v);
+            if (p === ISO_DATETIME_FORM) return inIsoDateTimeForm(v);
             if (p === 'iso' || p === 'iso8601') return !isNaN(Date.parse(v));
             const regexStr = '^' + p
                 .replace(/YYYY/g, '\\d{4}')

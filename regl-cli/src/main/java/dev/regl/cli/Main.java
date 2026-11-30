@@ -24,7 +24,7 @@ import picocli.CommandLine.Parameters;
 @Command(
         name = "regl",
         mixinStandardHelpOptions = true,
-        version = "regl 0.1.0",
+        version = "regl 0.1.1",
         description = "Validate JSON, YAML, and .properties documents against a schema file.",
         subcommands = {
                 Main.ValidateCommand.class,

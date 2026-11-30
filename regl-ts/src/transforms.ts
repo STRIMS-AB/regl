@@ -214,6 +214,9 @@ function formatEpoch(epoch: number, output: string): any {
 }
 
 function parseTokenDate(input: string, pattern: string): Date | null {
+    // A value in the ISO date-time form may carry a fraction of a second after its seconds,
+    // one to nine digits. The result is written to the second, so the fraction is dropped.
+    if (pattern === DEFAULT_ISO_DATETIME) input = input.replace(/\.\d{1,9}Z$/, 'Z');
     const tokens = ['YYYY', 'MM', 'DD', 'HH', 'mm', 'ss'];
     let regex = '';
     const order: { token: string; group: number }[] = [];

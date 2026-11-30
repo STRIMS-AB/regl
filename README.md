@@ -166,6 +166,12 @@ Generated from `regl-spec/catalog.json` (`node scripts/sync-readme.mjs`); CI fai
 - Java aborts a match that runs longer than one second and treats it as *not matching* (fails closed). JavaScript cannot interrupt a running match, so `regl-ts` has the length limit but no timeout; avoid nested quantifiers such as `(a+)+` in schemas you do not control.
 - The engines use their platform's regex dialect, so portable patterns stick to the common subset: character classes, `\d \w \s \b`, quantifiers (including lazy), groups, `(?:…)`, backreferences, lookahead and lookbehind. Java-only syntax (`(?i)` inline flags, possessive quantifiers, `\p{L}` without the `u` flag in JS) will not agree. One difference is normalized for you: Java's `$` is rewritten to match only at the very end of the text, as in JavaScript. The shared fixtures in `cases.json` pin this subset.
 
+### `dateFormat` patterns
+
+`dateFormat` takes a token pattern: `YYYY`, `MM`, `DD`, `HH`, `mm` and `ss` stand for their digits, any other letter for itself (the `T` and the `Z` of `YYYY-MM-DDTHH:mm:ssZ`).
+
+In the **ISO date-time form**, `YYYY-MM-DDTHH:mm:ssZ`, a value may carry a fraction of a second after its seconds, one to nine digits: `2026-11-30T09:15:00.250Z`. `Z` stays a literal, so a value with an offset is not in this form. No other pattern takes a fraction: an `HH:mm:ss` time and a `YYYY-MM-DD` date are written exactly so. `formatDate` reads such a value as well, and writes its result to the second.
+
 ---
 
 ## Built-in Transformations Catalog
@@ -327,8 +333,8 @@ regl is published to Maven Central under the group `dev.regl` (`regl-java`, then
    token of the Portal), `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` (the signing
    key).
 2. Set the version in `regl-java/pom.xml` and `regl-cli/pom.xml` (and the version of
-   `regl-java` that `regl-cli` depends on), commit, and push a tag: `git tag v0.1.0 && git
-   push origin v0.1.0`. The workflow `.github/workflows/publish.yml` runs
+   `regl-java` that `regl-cli` depends on), commit, and push a tag: `git tag v0.1.1 && git
+   push origin v0.1.1`. The workflow `.github/workflows/publish.yml` runs
    `mvn -Prelease clean deploy` in both: sources, javadoc, signatures, upload.
 
 By hand, with a `central` server in `~/.m2/settings.xml` holding the Portal token and a GPG

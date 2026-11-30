@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoField;
+import java.time.temporal.TemporalAccessor;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -19,7 +21,7 @@ public final class Transforms {
     private Transforms() {
     }
 
-    public static final String DEFAULT_ISO_DATETIME = "YYYY-MM-DDTHH:mm:ssZ";
+    public static final String DEFAULT_ISO_DATETIME = TemporalFormats.ISO_DATETIME_FORM;
 
     /**
      * Runs a transform chain left to right. Null passes through untouched except
@@ -239,11 +241,12 @@ public final class Transforms {
             }
             String fromPattern = source.isBlank() ? DEFAULT_ISO_DATETIME : source;
             try {
-                DateTimeFormatter from = DateTimeFormatter.ofPattern(TemporalFormats.tokenToJavaPattern(fromPattern));
-                Object parsed = from.parseBest(s.trim(), LocalDateTime::from, LocalDate::from);
-                long epoch = parsed instanceof LocalDate ld
-                        ? ld.atStartOfDay(ZoneOffset.UTC).toEpochSecond()
-                        : ((LocalDateTime) parsed).toEpochSecond(ZoneOffset.UTC);
+                // Read as the pattern is: a fraction of a second on the ISO date-time form is
+                // read and, the result being written to the second, dropped.
+                TemporalAccessor read = TemporalFormats.parse(fromPattern, s.trim());
+                long epoch = read.isSupported(ChronoField.SECOND_OF_DAY)
+                        ? LocalDateTime.from(read).toEpochSecond(ZoneOffset.UTC)
+                        : LocalDate.from(read).atStartOfDay(ZoneOffset.UTC).toEpochSecond();
                 return epochToFormat(epoch, outputFormat);
             } catch (Exception ignored) {
                 return value;

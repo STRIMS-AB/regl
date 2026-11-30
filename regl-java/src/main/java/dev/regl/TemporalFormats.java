@@ -8,6 +8,8 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,6 +21,9 @@ import java.util.regex.Pattern;
  * <p>Supports standard ISO-8601 formats, DRef token patterns
  * ({@code YYYY}, {@code MM}, {@code DD}, {@code HH}, {@code mm}, {@code ss}),
  * Unix epoch timestamps (seconds and milliseconds), and Java temporal objects.
+ *
+ * <p>A token pattern is written to the second. One of them, the ISO date-time form
+ * ({@link #ISO_DATETIME_FORM}), also reads a fraction of a second: see {@link #parse}.
  */
 public final class TemporalFormats {
 
@@ -29,6 +34,20 @@ public final class TemporalFormats {
     public static final Pattern ISO_TIME_PATTERN = Pattern.compile("^\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?$");
     public static final Pattern ISO_DATETIME_PATTERN = Pattern.compile(
             "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}(:?\\d{2})?)?$");
+
+    /**
+     * The ISO date-time form: the token pattern of an ISO-8601 date-time in UTC, which is also
+     * what a blank pattern means. {@code Z} is a literal, so a value with an offset is not in
+     * this form.
+     */
+    public static final String ISO_DATETIME_FORM = "YYYY-MM-DDTHH:mm:ssZ";
+
+    /** Reads the ISO date-time form: after the seconds, a fraction of one to nine digits or none. */
+    private static final DateTimeFormatter ISO_DATETIME_READER = new DateTimeFormatterBuilder()
+            .appendPattern("uuuu-MM-dd'T'HH:mm:ss")
+            .optionalStart().appendFraction(ChronoField.NANO_OF_SECOND, 1, 9, true).optionalEnd()
+            .appendLiteral('Z')
+            .toFormatter();
 
     private static final Map<String, String> TOKEN_TO_JAVA = Map.of(
             "YYYY", "uuuu",
@@ -80,6 +99,22 @@ public final class TemporalFormats {
             }
             return DateTimeFormatter.ofPattern(tokenToJavaPattern(p));
         });
+    }
+
+    /**
+     * Reads a value written in a token pattern.
+     *
+     * <p>A value in the ISO date-time form ({@link #ISO_DATETIME_FORM}, also what a blank
+     * pattern means) may carry a fraction of a second after its seconds, one to nine digits:
+     * {@code 2026-11-30T09:15:00.250Z}. Every other pattern reads exactly what its tokens say,
+     * so a time or a date takes no fraction.
+     *
+     * @throws java.time.format.DateTimeParseException when the value is not written in the pattern
+     * @throws IllegalArgumentException when the pattern cannot be read as one
+     */
+    public static TemporalAccessor parse(String pattern, String value) {
+        boolean isoDateTime = pattern == null || pattern.isBlank() || ISO_DATETIME_FORM.equals(pattern);
+        return (isoDateTime ? ISO_DATETIME_READER : formatterFor(pattern)).parse(value);
     }
 
     /** Whether the given string value is a valid ISO-8601 calendar date (YYYY-MM-DD). */
@@ -145,16 +180,17 @@ public final class TemporalFormats {
         return millis >= 0 && millis <= 32503680000000L;
     }
 
-    /** Checks whether a string value matches the specified token pattern or format. */
+    /**
+     * Checks whether a string value matches the specified token pattern or format: whether
+     * {@link #parse} reads it.
+     */
     public static boolean matchesPattern(String pattern, Object value) {
         if (value == null || pattern == null || pattern.isBlank()) return false;
         if ("iso".equalsIgnoreCase(pattern) || "iso8601".equalsIgnoreCase(pattern)) {
             return isIsoDate(value) || isIsoDateTime(value) || isIsoTime(value);
         }
-        String str = value.toString();
         try {
-            DateTimeFormatter formatter = formatterFor(pattern);
-            formatter.parse(str);
+            parse(pattern, value.toString());
             return true;
         } catch (Exception e) {
             return false;
