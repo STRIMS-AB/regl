@@ -6,7 +6,7 @@
 
     <groupId>dev.regl</groupId>
     <artifactId>regl-cli</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <packaging>jar</packaging>
 
     <name>regl-cli</name>
@@ -36,7 +36,7 @@
             <name>STRIMS AB</name>
             <email>dev@strims.com</email>
             <organization>STRIMS AB</organization>
-            <organizationUrl>https://strims.se</organizationUrl>
+            <organizationUrl>https://strims.com</organizationUrl>
         </developer>
     </developers>
 
@@ -60,7 +60,7 @@
         <dependency>
             <groupId>dev.regl</groupId>
             <artifactId>regl-java</artifactId>
-            <version>0.1.1</version>
+            <version>0.1.2</version>
         </dependency>
 
         <!--

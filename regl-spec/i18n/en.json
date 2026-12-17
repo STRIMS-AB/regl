@@ -88,7 +88,7 @@
     "enum": {
       "name": "Allowed Values",
       "description": "Restricts the value to a predefined list of allowed strings: {value}.",
-      "error": "Value '{value}' in field '{field}' is not in allowed values: {value}."
+      "error": "Value in field '{field}' is not in allowed values: {value}."
     },
     "greaterThan": {
       "name": "Greater Than",

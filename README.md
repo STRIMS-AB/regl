@@ -76,8 +76,8 @@ regl/
 ## Implementations
 
 - **[Java core (`regl-java`)](regl-java/README.md)**: Maven/Gradle dependency (`dev.regl:regl-java`), the zero-dependency validation core — schema validation with deterministic `DocumentFinding`s, document decoding for JSON and `.properties`, and the rule engine the schema runs on. Also carries constraint annotations (`@MinLength`, `@Email`, etc. — currently declarative metadata, with no reflective engine behind them yet).
-- **[The CLI (`regl-cli`)](regl-cli/README.md)**: `regl <schema> <document>` — schema files in JSON or YAML, document decoding in all three formats, URL loading, canonical `--json` output, and the 0/1/2 exit codes.
-- **[TypeScript core (`regl-ts`)](regl-ts/README.md)**: npm package (`@regl/core`) with the same schema API for Node.js, browsers, and dashboard UIs; its decoders and CLI follow the Java ones against the same fixtures.
+- **[The CLI (`regl-cli`)](regl-cli/README.md)**: `regl <schema> <document>` — schema files in JSON or YAML, document decoding in all three formats, URL loading, canonical `--json` output, and the 0/1/2 exit codes (invoking `regl` with 0 or 1 arguments prints usage and exits `0`, not `2`). Published on Maven Central as `dev.regl:regl-cli` (for embedding the schema loader) and buildable from source for the `bin/regl` launcher.
+- **[TypeScript core (`regl-ts`)](regl-ts/README.md)**: `@regl/core` (**not yet published on npm** — build from source) with the same schema API for Node.js, browsers, and dashboard UIs; its decoders and CLI follow the Java ones against the same fixtures.
 
 ---
 
@@ -93,7 +93,7 @@ Every rule declares what category of data it evaluates:
 - `DATE` / `DATETIME` / `TIME`: Temporal values (e.g. `epoch`, `epochMillis`).
 - `ANY`: Universal rules applicable across types (e.g. `enum`, `notNull`).
 
-The validation engine uses `TargetType` to automatically route data (e.g. iterating elements of a list for `STRING` rules while passing the whole collection to `LIST` rules).
+The validation engine uses `TargetType` to check each resolved value's kind without coercion. A `LIST` rule receives the whole collection (e.g. `tags`), while validating elements of a list with a `STRING` rule requires a wildcard path such as `tags.*` — placing a `STRING` rule directly on a list emits `TYPE_MISMATCH` rather than iterating automatically.
 
 `ANY` has a second role: because it matches every kind, `notNull` is the one rule that can accept a `null` and is therefore the rule that rejects it.
 
@@ -176,13 +176,14 @@ In the **ISO date-time form**, `YYYY-MM-DDTHH:mm:ssZ`, a value may carry a fract
 
 ## Built-in Transformations Catalog
 
-Defined in `regl-spec/transformations-catalog.json` and executed uniformly by `dev.regl.Transforms` (`regl-java`) and `applyTransform` / `applyTransformChain` (`regl-ts`). Schema files (`.regl.yaml` / `.regl.json`) and domain mappings use these functions to normalize, coerce, or reshape values prior to validation:
+Defined in `regl-spec/transformations-catalog.json` and executed uniformly by `dev.regl.Transforms` (`regl-java`) and `applyTransform` / `applyTransformChain` (`regl-ts`). Validation itself performs no coercion (see [`regl-spec/document-schema.md`](regl-spec/document-schema.md) §8); these standalone helpers let callers, domain mappings, and the `regl-ts` sidecar pipeline normalize, convert, or reshape values explicitly outside or before validation:
 
 | Transformation | Category | Parameter | Description |
 | :--- | :--- | :--- | :--- |
 | `lowerCase` | `STRING` | *none* | Lowercases the string. |
 | `upperCase` | `STRING` | *none* | Uppercases the string. |
 | `trim` | `STRING` | *none* | Strips leading and trailing whitespace. |
+| `titleCase` | `STRING` | *none* | Capitalizes the first letter of each whitespace-separated word and lowercases the rest. |
 | `prefix` | `STRING` | `string` | Prepends the parameter to the value. |
 | `suffix` | `STRING` | `string` | Appends the parameter to the value. |
 | `stripPrefix` | `STRING` | `string` | Removes the leading occurrence of the parameter when present. |
@@ -239,9 +240,9 @@ against a schema field `server.port` of type `NUMBER` yields:
 TYPE_MISMATCH  server.port  Value must be of type NUMBER, but got STRING.
 ```
 
-This is what makes the engines safe to point at a real document: a malformed value becomes an entry in the findings list instead of an uncaught `ClassCastException` halfway through a traversal. There is no implicit coercion — a schema that wants `"8080"` to satisfy a `NUMBER` rule must ask for it explicitly. This is also why a `.properties` document, whose values are all strings, can only satisfy `STRING` rules.
+This is what makes the engines safe to point at a real document: a malformed value becomes an entry in the findings list instead of an uncaught `ClassCastException` halfway through a traversal. There is no coercion during validation, implicit or explicit (see [`regl-spec/document-schema.md`](regl-spec/document-schema.md) §8) — if `"8080"` must be converted to a number before validating, run a separate transformation (such as `toNumber` from the catalog above) beforehand. This is also why a `.properties` document, whose values are all strings, can only satisfy `STRING` rules.
 
-The type check is applied centrally when an evaluator is registered (`RuleEvaluators.reg` / the `reg()` helper in `builtins.ts`), so custom evaluators get it too and no built-in predicate needs its own guard. `TargetType.ANY` rules (`enum`) match every kind.
+For built-in rules, the type check is applied centrally when each evaluator is registered (`RuleEvaluators.reg` in Java / `reg()` in `builtins.ts`). Custom evaluators registered via `RuleEvaluators.register()` are **not** automatically wrapped with `matchesTargetType` for direct scalar `Rule.validate` calls, so they should guard their own input type when used standalone (`Schema.validate` still checks `entry.field().type()` first and reports `TYPE_MISMATCH` before running any rule in the chain). `TargetType.ANY` rules (`notNull`, `enum`) match every kind.
 
 ## Source of Truth
 
@@ -264,6 +265,7 @@ A field is a **type head plus a chain of rules**, e.g. `number().notNull().great
 - **`DocumentFinding` is separate from `ValidationError`.** Document results distinguish a structural problem from a value problem, which the scalar error shape has no field for. `ValidationError` is left unchanged, so no scalar consumer is affected.
 
 ```java
+import dev.regl.*;
 import static dev.regl.Rule.*;   // notNull(), lessThan(...)
 import static dev.regl.Rules.*;
 
@@ -317,8 +319,10 @@ for (DocumentFinding finding : result.errors()) {
 `RuleType.java` is regenerated automatically by the build; you do not edit it. To regenerate deliberately:
 
 ```bash
-mvn -q test-compile exec:java -Dexec.mainClass=dev.regl.RuleTypeGenerator
+cd regl-java && mvn -q test-compile && java -cp target/classes:target/test-classes dev.regl.RuleTypeGenerator --write
 ```
+
+*(Note: `exec-maven-plugin` is not declared in `regl-java/pom.xml`, so run `RuleTypeGenerator` with `java` on the compiled test classpath as above — or run `mvn test` in `regl-java` without `-Pci`, which regenerates `RuleType.java` automatically via `RuleTypeGeneratedTest`.)*
 
 ---
 
@@ -333,8 +337,8 @@ regl is published to Maven Central under the group `dev.regl` (`regl-java`, then
    token of the Portal), `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` (the signing
    key).
 2. Set the version in `regl-java/pom.xml` and `regl-cli/pom.xml` (and the version of
-   `regl-java` that `regl-cli` depends on), commit, and push a tag: `git tag v0.1.1 && git
-   push origin v0.1.1`. The workflow `.github/workflows/publish.yml` runs
+   `regl-java` that `regl-cli` depends on), commit, and push a tag: `git tag v0.1.2 && git
+   push origin v0.1.2`. The workflow `.github/workflows/publish.yml` runs
    `mvn -Prelease clean deploy` in both: sources, javadoc, signatures, upload.
 
 By hand, with a `central` server in `~/.m2/settings.xml` holding the Portal token and a GPG
@@ -345,8 +349,7 @@ key in your keyring:
 (cd regl-cli && mvn -Prelease -DskipTests clean deploy)
 ```
 
-`regl-ts` is the npm package `@regl/core`: `npm publish` in `regl-ts` (its `prepack`
-builds it).
+`regl-ts` defines the `@regl/core` package (not yet published on npm): once ready to publish, run `npm publish --access public` in `regl-ts` (its `prepack` builds it).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to work on regl and [SECURITY.md](SECURITY.md) to
 report a vulnerability.

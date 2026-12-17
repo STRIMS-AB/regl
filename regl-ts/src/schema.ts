@@ -99,7 +99,7 @@ abstract class TypedField<SELF extends TypedField<SELF>> {
      * Appends several rules at once, given as values rather than as a chain.
      *
      * ```ts
-     * number().with(notNull, integer, lessThan(65536))
+     * integer().with(notNull, lessThan(65536))
      * ```
      *
      * Rules are appended in the order given, after any already on the builder,

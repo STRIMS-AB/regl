@@ -94,7 +94,7 @@ public abstract class Field<SELF extends Field<SELF>> implements RuleContainer<S
      * <pre>{@code
      * import static dev.regl.Rule.*;
      *
-     * number().with(notNull(), integer(), lessThan(65536))
+     * integer().with(notNull(), lessThan(65536))
      * }</pre>
      *
      * <p>Rules are appended in the order given, after any already on the builder,

@@ -77,7 +77,7 @@
     },
     "text": {
       "name": "Lesbarer Text",
-      "description": "Kennzeichnet das Feld als für Menschen lesbarer Text.",
+      "description": "Kennzeichnet das Feld als für Menschen lesbaren Text.",
       "error": "Das Feld '{field}' ist kein gültiger Text."
     },
     "notNull": {
@@ -88,7 +88,7 @@
     "enum": {
       "name": "Zulässige Werte",
       "description": "Beschränkt den Wert auf eine vordefinierte Liste zulässiger Zeichenketten: {value}.",
-      "error": "Der Wert '{value}' des Feldes '{field}' ist nicht unter den zulässigen Werten: {value}."
+      "error": "Der Wert des Feldes '{field}' ist nicht unter den zulässigen Werten: {value}."
     },
     "greaterThan": {
       "name": "Größer als",

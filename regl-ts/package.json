@@ -1,6 +1,6 @@
 {
   "name": "@regl/core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Validation rules for TypeScript and JavaScript, sharing a specification with regl-java",
   "license": "Apache-2.0",
   "homepage": "https://regl.dev",
@@ -10,7 +10,8 @@
     "directory": "regl-ts"
   },
   "files": [
-    "dist"
+    "dist",
+    "NOTICE"
   ],
   "publishConfig": {
     "access": "public"
@@ -28,5 +29,5 @@
     "@types/node": "^26.6.3",
     "typescript": "^5.0.0"
   },
-  "author": "STRIMS AB <dev@strims.com> (https://strims.se)"
+  "author": "STRIMS AB <dev@strims.com> (https://strims.com)"
 }

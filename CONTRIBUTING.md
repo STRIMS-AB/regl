@@ -31,12 +31,12 @@ Java 17 or later, Maven, and Node.js for the TypeScript engine.
 
 ```bash
 (cd regl-java && mvn verify)          # the engine, against the catalog and the fixtures
-(cd regl-java && mvn install -DskipTests) && (cd regl-cli && mvn verify)   # the command
+(cd regl-java && mvn install -DskipTests) && (cd regl-cli && mvn verify)   # the command (local; not yet run by ci.yml)
 (cd regl-ts && npm ci && npm test)    # the TypeScript engine, against the same fixtures
 node scripts/sync-readme.mjs --check  # the README's rules table matches the catalog
 ```
 
-`.github/workflows/ci.yml` runs the same on every push.
+`.github/workflows/ci.yml` runs the `regl-java` (with `-Pci`), `regl-ts`, and `catalog` (including `sync-readme.mjs --check`) jobs on pushes to `main` and pull requests. It does not currently run `regl-cli`, so run the `regl-cli` check above locally when changing the CLI.
 
 ## Pull requests
 

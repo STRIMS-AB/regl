@@ -9,11 +9,12 @@ import java.util.List;
  * a number with a whole-number assertion on top — a port is still
  * {@code lessThan(65536)} — plus {@code notNull()} inherited from {@link Field}.
  *
- * <p>Three {@link NumberField} methods are deliberately absent. {@code integer()}
- * is what this type already asserts. {@code precision()} is meaningless here: a
- * whole number has no decimal places. {@code positiveInteger()} and
- * {@code negativeInteger()} are {@code positive()} and {@code negative()} on a
- * field that is known to be whole, so the builder offers the shorter pair.
+ * <p>Three {@link NumberField} methods are deliberately absent (there is no
+ * {@code integer} rule in the catalog, since this type already asserts it):
+ * {@code precision()} is meaningless here because a whole number has no decimal
+ * places, and {@code positiveInteger()} and {@code negativeInteger()} are
+ * {@code positive()} and {@code negative()} on a field that is known to be
+ * whole, so the builder offers the shorter pair.
  */
 public final class IntegerField extends Field<IntegerField> implements IntegerRules<IntegerField> {
 

@@ -88,7 +88,7 @@
     "enum": {
       "name": "Valeurs autorisées",
       "description": "Restreint la valeur à une liste prédéfinie de chaînes autorisées : {value}.",
-      "error": "La valeur '{value}' du champ '{field}' ne figure pas parmi les valeurs autorisées : {value}."
+      "error": "La valeur du champ '{field}' ne figure pas parmi les valeurs autorisées : {value}."
     },
     "greaterThan": {
       "name": "Supérieur à",

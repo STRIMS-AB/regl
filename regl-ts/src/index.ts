@@ -109,7 +109,7 @@ export class RuleEvaluators {
         this.EVALUATORS.set(evaluator.code, evaluator);
     }
 
-    /** Registers one of the 41 catalog rules, marking it built-in. */
+    /** Registers one of the 40 catalog rules, marking it built-in. */
     static registerBuiltIn(evaluator: RuleEvaluator) {
         this.register(evaluator);
         this.BUILT_IN_PARAMETER_TYPES.set(evaluator.code, evaluator.parameterType ?? null);

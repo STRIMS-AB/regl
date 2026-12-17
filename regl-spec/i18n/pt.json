@@ -88,7 +88,7 @@
     "enum": {
       "name": "Valores permitidos",
       "description": "Restringe o valor a uma lista predefinida de valores permitidos: {value}.",
-      "error": "O valor '{value}' do campo '{field}' não está entre os valores permitidos: {value}."
+      "error": "O valor do campo '{field}' não está entre os valores permitidos: {value}."
     },
     "greaterThan": {
       "name": "Maior que",

@@ -1,13 +1,16 @@
 # @regl/core
 
-The TypeScript validation core of [regl](https://github.com/STRIMS-AB/regl) — a schema, document decoding, and a rule engine, sharing one specification with the Java engine.
+The TypeScript validation core of [regl](https://github.com/STRIMS-AB/regl) — a schema and a rule engine, sharing one specification with the Java engine. Document decoders are not yet included in `regl-ts` (see [What follows the Java side](#what-follows-the-java-side)).
 
 ## Install
 
-The first public npm release is being prepared. Once published:
+`@regl/core` is **not yet published on npm** — build it from source:
 
 ```sh
-npm install @regl/core
+git clone https://github.com/STRIMS-AB/regl.git
+cd regl/regl-ts
+npm ci
+npm run build
 ```
 
 ## Use
@@ -42,7 +45,7 @@ Each builder exposes only the rules its type accepts, so
 `notNull()` is what makes it mandatory, and nothing is ever coerced — a
 wrong-typed value is reported, not converted.
 
-Includes 33 built-in rules for strings, numbers, booleans, and lists, with no runtime dependencies. TypeScript declarations are included. Use it in Node.js or bundle it for a browser.
+Includes 40 built-in rules for strings, numbers, booleans, lists, date-times (`DATETIME`), and universal checks (`ANY`), with no runtime dependencies. TypeScript declarations are included. Use it in Node.js or bundle it for a browser.
 
 ## The rule engine beneath
 
@@ -52,7 +55,7 @@ A schema validates a document by resolving each path and running its chain, rule
 
 The TypeScript decoders and CLI follow the same specification as the Java ones
 (§13–§14 of the document spec), and are pinned by the shared fixtures in
-[`regl-spec/conformance/decode-cases.json`](../regl-spec/conformance/decode-cases.json)
+[`regl-spec/conformance/decode-cases.json`](https://github.com/STRIMS-AB/regl/blob/main/regl-spec/conformance/decode-cases.json)
 — when they arrive, they must agree with the Java CLI byte for byte.
 
 ## Build and package

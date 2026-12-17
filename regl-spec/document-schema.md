@@ -50,11 +50,11 @@ catalog rule in a single chain (§4).
 | Layer | Where | Dependencies |
 | :--- | :--- | :--- |
 | Validation library | `regl-java`, `regl-ts` core | none |
-| JSON + `.properties` decoding | `regl-java`, `regl-ts` core | none (JDK / built-ins) |
+| JSON + `.properties` decoding | `regl-java` (`regl-ts` core does not include decoders yet) | none (JDK / built-ins) |
 | YAML decoding, schema files, URL loading, the CLI | `regl-cli` (Java first) | the CLI layer may depend on proven libraries, exactly as the validation core may not |
 
 The zero-dependency promise belongs to the validation core. The CLI is a product
-built on top of it and may use proven parsers (`picocli`, `snakeyaml`) for the
+built on top of it and may use proven parsers (`picocli`, `snakeyaml`, `jackson-databind`) for the
 parts that are not worth hand-rolling — the same trade `bbrun` makes.
 
 ---
@@ -69,8 +69,8 @@ produces; regl requires no more.
 | object | `{...}` | mapping | — | `OBJECT` |
 | list | `[...]` | sequence | — | `LIST` |
 | string | `"..."` | scalar | always | `STRING` |
-| number | `123`, `1.5` | scalar | always | `NUMBER` |
-| boolean | `true` | scalar | always | `BOOLEAN` |
+| number | `123`, `1.5` | scalar | — | `NUMBER` |
+| boolean | `true` | scalar | — | `BOOLEAN` |
 | null | `null` | `~`, `null` | — | `null` |
 
 `OBJECT` keys are strings. A document has exactly one root; the root may be any
@@ -78,7 +78,10 @@ kind, including a scalar.
 
 **Non-finite numbers.** `NaN` and `±Infinity` are not `NUMBER` for any purpose in
 this spec. They can reach regl from a hand-built tree even though JSON cannot
-express them, so they are reported as type mismatches (§7).
+express them, so they are reported as type mismatches (§7). *(Note: in the
+current Java implementation, `RuleEvaluators.matchesTargetType` checks only
+`value instanceof Number` and does not yet reject `NaN` or `±Infinity` as
+`TYPE_MISMATCH`; `regl-ts` enforces `Number.isFinite(value)`.)*
 
 ---
 
@@ -131,7 +134,7 @@ Schema schema = Schema.create()
 ### TypeScript
 
 ```ts
-import { Schema, string, number, list, boolean_, any } from './index';
+import { Schema, string, number, integer, list, boolean_, any } from './index';
 
 const schema = Schema.create()
     .field('name',         string().notNull().minLength(1).maxLength(64)
@@ -180,6 +183,7 @@ Each head returns a builder carrying exactly the rules that target its type:
 | `date()` | `DateField` | only the shared rules below |
 | `dateTime()` | `DateTimeField` | `epoch`, `epochMillis` |
 | `time()` | `TimeField` | only the shared rules below |
+| `any()` | `AnyField` | only the shared rules below |
 
 #### `INTEGER` is a whole number, and a `NUMBER` rule still applies to it
 
@@ -216,9 +220,9 @@ port  INTEGER  lessThan 65536   ->  70000 fails, 8080 passes
 
 `IntegerField` offers `greaterThan`, `greaterThanOrEqual`, `lessThan`,
 `lessThanOrEqual`, `positive`, `negative` and `multipleOf`. It withholds three
-`NUMBER` rules, all deliberately:
+`NUMBER` rules, all deliberately (and as noted above, there is no `integer` rule
+in the catalog):
 
-- `integer` — the field type already asserts it, so the rule would be a no-op.
 - `precision` — a whole number has no decimal places to count.
 - `positiveInteger` and `negativeInteger` — `positive()` and `negative()` say
   the same thing here without the redundancy.
@@ -230,7 +234,6 @@ them; the fluent builder just declines to offer a rule that cannot add anything.
 `positiveInteger` and `negativeInteger` remain in the catalog on `number()`,
 where they still mean something a `positive()`-style check does not: they reject
 `1.5`, which `positive()` accepts.
-| `any()` | `AnyField` | only the shared rules below |
 
 Two rules are shared by every builder, because the catalog assigns them
 `targetType: ANY` — they are not about a particular kind of value:
@@ -313,9 +316,9 @@ Field.of(TargetType.STRING, List.of(     // formal: type and rules given as data
         new Rule(RuleType.MIN_LENGTH, 1),
         new Rule(RuleType.EMAIL)));
 
-schema.field("server.port", Field.of(TargetType.STRING, List.of(
+Schema schema = Schema.create().field("server.port", Field.of(TargetType.INTEGER, List.of(
         new Rule(RuleType.NOT_NULL),
-        new Rule(RuleType.MIN_LENGTH, 1))));
+        new Rule(RuleType.LESS_THAN, 65536))));
 ```
 
 `Field.of(...)` throws **`IllegalArgumentException`** when a rule's target type
@@ -414,6 +417,12 @@ them apart has to be explicit:
 - Both are **case-sensitive**. `STRING` is the target type; `String` is not the
   same name and is not a field type unless the schema declares it. One exact
   spelling each, in both engines and in schema files (§12).
+
+*(Note: schema-file loading via `SchemaFile` enforces both rules strictly. In the
+current programmatic `Schema` API in Java and TypeScript, `define` does not yet
+reject shadowing a target type name or overwriting an existing name, and the
+string-typed `define`/`field` overloads resolve built-in `TargetType` names
+case-insensitively.)*
 
 #### A type must be resolvable before it is used
 
@@ -742,7 +751,9 @@ depend on object key order, hash iteration, or which rule failed first.
 `message` is a convenience English default, exactly as in scalar validation.
 Localize from `kind` + `rule` + `value` against `i18n/<locale>.json`.
 
-`i18n/<locale>.json` gains one non-rule section alongside `rules`:
+Currently, `regl-spec/i18n/<locale>.json` contains only the `rules` section; the
+engines emit their own English default messages for structural findings. A
+planned `findings` section alongside `rules` would carry those templates:
 
 ```json
 {
@@ -756,8 +767,8 @@ Localize from `kind` + `rule` + `value` against `i18n/<locale>.json`.
 }
 ```
 
-Token parity across locales is enforced by `site/scripts/verify-locales.mjs`
-alongside the existing per-rule checks.
+Token parity across locales for `rules` is enforced by
+`regl-dot-dev/scripts/verify-locales.mjs`.
 
 ---
 
@@ -928,7 +939,7 @@ own — the ordering §12 already specifies, unchanged.
 ### Grammar
 
 ```
-schema    = { strict?: bool, maxDepth?: int, types?: typedefs, fields?: fields }
+schema    = { strict?: bool, maxDepth?: int, types?: typedefs, fields: fields, transforms?: transforms, ignore?: ignore }
 typedefs  = { name: typedef }
 fields    = { path: field }            # a duplicate key is a load error
 typedef   = typeRef | { type: typeRef, rules?: rules, severity?: severity }
@@ -1063,8 +1074,8 @@ written the other way round, and the reading is the same: the `!` rules advise,
 the rest fail.
 
 This is a spelling change only. A `!` or an entry-level `warn` loads to the
-same `Rule.withWarnOnly(true)` the flag already produced, so §6's finding
-severities, §4's ordering and the normalized `regl schema` output are
+same `Rule.withWarnOnly(true)` the flag already produced, so §9's finding
+severities and ordering and the normalized `regl schema` output are
 unchanged, and a cross-language schema still describes the same validation in
 both engines.
 
@@ -1184,7 +1195,7 @@ These are the same schema, not different ones:
 | `severity: warn` omitted | `severity: error` |
 
 A bare `typeRef` is unambiguous because the two namespaces are disjoint and
-case-sensitive (§17): a string there is always a type name, never a rule.
+case-sensitive (§4, §12): a string there is always a type name, never a rule.
 
 ### What deliberately does not change
 
@@ -1197,7 +1208,7 @@ case-sensitive (§17): a string there is always a type name, never a rule.
   field key from a rule name, since with flat keywords every unknown key is
   indistinguishable from a rule.
 - **Unknown keys and unknown rules are still load errors.** `strict`, `maxDepth`,
-  `types` and `fields` remain a closed set at the top level, `type`, `rules`, and
+  `types`, `fields`, `transforms`, and `ignore` remain a closed set at the top level (`transforms` and `ignore` are tabular-sidecar keys; `regl-cli` and the `regl.dev` playground accept and ignore them), `type`, `rules`, and
   `severity` remain a closed set inside a field or type entry, and every rule
   name is resolved against the catalog, so `"feilds"`, a misspelled `ruels`, and
   `lessThn` each fail loudly.
@@ -1220,10 +1231,10 @@ like `servers.*.port` and `servers.0.port`.)
 
 | Key | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `fields` | object | required (may be empty) | Keyed by path: one entry per declared path, in report order. A repeated key is a load error. |
+| `fields` | object | required in schema files (may be empty) | Keyed by path: one entry per declared path, in report order. A repeated key is a load error. *(Optional in `regl-ts`'s `ReglSidecar` type.)* |
 | `types` | object | none | Keyed by name: named reusable field types, referenced by name from a field's or type's `type`. |
-| `transforms` | array | none | Ordered transformation rules applied prior to validation; each rule targets `SheetName.*.column` and may be scoped by `rowHash` or `when` (see below). |
-| `ignore` | object | none | Keyed by collection/sheet name: array of row hashes excluded from transforms, validation, and ingestion (see below). |
+| `transforms` | array | none | Ordered transformation rules applied prior to validation in tabular sidecars; each rule targets `SheetName.*.column` and may be scoped by `rowHash` or `when` (see below). Accepted and ignored by `regl-cli` and the `regl.dev` playground; executed only by the `regl-ts` sidecar pipeline. |
+| `ignore` | object | none | Keyed by collection/sheet name: array of row hashes excluded from transforms, validation, and ingestion in tabular sidecars (see below). Accepted and ignored by `regl-cli` and the `regl.dev` playground; executed only by the `regl-ts` sidecar pipeline. |
 | `strict` | boolean | `false` | §10. |
 | `maxDepth` | integer | `32` | §11. |
 
@@ -1234,8 +1245,8 @@ argument, either carrying `!` on the name to mark the rule warn. The argument is
 the catalog's: a number for `minLength`-style rules, `{ "min", "max" }` for
 `range`, an array of strings for `enum`.
 
-`types`, `transforms`, `ignore`, `strict`, `maxDepth`, `rules`, and `severity`
-are the only optional keys, and an unknown key anywhere in a schema file is a **load error**. A schema file is authored by a human; a typo like
+`fields` is required in schema-file loaders; `types`, `transforms`, `ignore`, `strict`, `maxDepth`, `rules`, and `severity`
+are the only optional keys (with `transforms` and `ignore` allowed and ignored by `regl-cli` and the `regl.dev` playground, and executed only by the `regl-ts` sidecar pipeline), and an unknown key anywhere in a schema file is a **load error**. A schema file is authored by a human; a typo like
 `"feilds"` must fail loudly, not silently produce a schema that validates
 everything.
 
@@ -1309,7 +1320,7 @@ would need new semantics, that is a spec change, not a schema-file feature.
 ### Formats
 
 A schema file is JSON (`.json`) or YAML (`.yaml`, `.yml`), detected exactly like
-a document (`.13`). The two formats parse to one schema model — there are no
+a document (§13). The two formats parse to one schema model — there are no
 format-specific semantics, and a schema round-trips between them losslessly.
 
 ### Tabular sidecars: transforms and ignore
@@ -1379,10 +1390,13 @@ ignore:
     - h_decaffd601fdd26a
 ```
 
-`transforms` and `ignore` are load-checked like the rest of the file: an
-unknown catalog id in `apply`, a `path` not of the form `SheetName.*.column`,
-an `apply` that is empty, or an `ignore` value that is not an array of strings
-are each load errors. The two engines and any host pipeline must agree on the
+In a sidecar-aware loader, `transforms` and `ignore` are checked like the rest
+of the file: an unknown catalog id in `apply`, a `path` not of the form
+`SheetName.*.column`, an `apply` that is empty, or an `ignore` value that is not
+an array of strings are each load errors. *(Note: `regl-cli`'s `SchemaFile` and
+the `regl.dev` playground currently allow `transforms` and `ignore` as top-level
+keys without validating or executing them; only the `regl-ts` sidecar pipeline
+executes them.)* The two engines and any host pipeline must agree on the
 row-hash function; it is defined as the canonical concatenation of the row's
 non-metadata keys in sorted order (`key:trimmedValue` joined by `|`), hashed
 with the dual 32-bit accumulator published alongside the reference
@@ -1477,6 +1491,10 @@ load error.
 | 1 | The document is invalid: at least one error-level finding. |
 | 2 | Nothing was validated: a usage error, an unreadable schema or document, an undecodable document (§13), or an invalid schema (§12). |
 
+*(Note: in the current Java CLI, `Main.java` prints usage and exits `0` — not
+`2` — when `regl` is invoked with 0 or 1 positional arguments; invalid flags or
+missing arguments on the `validate` and `schema` subcommands exit `2`.)*
+
 The distinction is for pipelines: 1 means "the document is wrong", 2 means
 "regl could not do the job" — a CI step that regl itself failed to run should
 not look like a red test.
@@ -1547,11 +1565,11 @@ Schema, in declaration order:
 ```java
 Schema.create()
     .field("name",          string().notNull().lowercase())
-    .field("server.port",   number().notNull().integer()
+    .field("server.port",   integer().notNull()
                                         .greaterThan(0).lessThan(65536))
     .field("server.host",   string().notNull().email())
     .field("servers.*.host", string().email())
-    .field("servers.*.port", number().integer().lessThan(65536))
+    .field("servers.*.port", integer().lessThan(65536))
     .field("debug",         boolean_().isFalse())
     .field("retries",       number().notNull().greaterThan(0));
 ```
@@ -1569,7 +1587,7 @@ Expected findings, sorted by declaration index:
 
 The `message` column is what the Java engine renders for convenience; the same
 finding in TypeScript words it the TypeScript way. That is why `message` is
-excluded from the conformance transcript (§14): it is for humans, and the
+excluded from the conformance transcript (§16): it is for humans, and the
 branchable fields above are the contract.
 
 Reading the six:
@@ -1696,7 +1714,7 @@ behaviour change; an accidental one shows up as a failing assertion first.
 - [x] missing field with and without `notNull()`
 - [x] explicit `null` with and without `notNull()`, proving the short-circuit
 - [x] present value of the wrong type for each `type` head
-      (`ANY` is except by definition: it accepts every kind)
+      (`ANY` is exempt by definition: it accepts every kind)
 - [x] `Field.of(...)` rejecting a mismatched rule in both engines
 - [x] every builder method present on its own builder and absent from the
       others, in both engines (`BuilderCoverageTest`, the TS document suite)
@@ -1711,10 +1729,10 @@ behaviour change; an accidental one shows up as a failing assertion first.
       list with more than ten elements, so element indices are proven to compare
       as numbers
 - [x] `severity: warn` producing a warning that leaves `valid` true
-- [x] `strict()` covering, prefix, wildcard-subtree, and an escaped key
+- [x] `strict()` covering prefix, wildcard-subtree, and an escaped key
 - [x] every catalog rule reachable from a document chain, in both engines.
       Verdict coverage stays in the scalar fixtures: a chain that exercised all
-      seventeen string rules against one value is not constructible (`email`,
+      twenty-two string rules against one value is not constructible (`email`,
       `url`, and `uuid` cannot all pass one string), so duplicating the scalar
       verdicts here would add machinery, not coverage.
 
@@ -1767,7 +1785,7 @@ Recorded here so the reasoning survives, not just the outcome.
 | Coercion | None, implicit or explicit. A wrong-typed value is reported. | §8 |
 | Document result type | `DocumentFinding`, separate from `ValidationError`. `ValidationError` stays frozen. | §7, §9 |
 | Chain narrowing | The head returns a builder exposing only that type's rules, so an incoherent chain does not compile. | §4 |
-| Temporal strings | `dateFormat`, `isoDate`, `isoDateTime`, `isoTime`, `after`, and `before` all target `STRING`, and so live on `StringField` only. A document holds temporal *values* as strings, so `STRING` is where they are observable; `DATE`, `DATETIME`, and `TIME` describe the kind of temporal a schema author means, and carry no rules of their own. | §4 |
+| Temporal strings | `dateFormat`, `isoDate`, `isoDateTime`, `isoTime`, `after`, and `before` all target `STRING`, and so live on `StringField` only. A document holds temporal *values* as strings, so `STRING` is where they are observable; `DATE` and `TIME` carry no rules of their own, while `DATETIME` carries `epoch` and `epochMillis` (see next row). | §4 |
 | Epoch rules target `DATETIME` | A Unix timestamp in seconds or milliseconds is an instant, not a calendar day and not a time of day. Keeping them on `NumberField` would put `epoch` next to `positiveInteger` and `positive`, implying a bare number is a timestamp. | §4 |
 | Formal field construction | `Field.of(...)` validates target types and throws `IllegalArgumentException`. | §4 |
 | Terse rule lists | `with(...)` takes rule factories as values, so a rule can be named rather than called. The head still fixes the type at compile time and each factory still type-checks its argument; only the compile-time rejection of a mis-targeted rule is traded for length, and `with(...)` applies the same check as `Field.of(...)` through one shared routine, so the spellings cannot disagree. | §4 |
@@ -1812,7 +1830,8 @@ Remaining, and none blocking a first implementation:
 4. **Whether `targetType` should admit a set.** `after` and `before` compare
    temporally in any of the three string encodings, but a catalog entry declares a
    single `targetType`, so they can name only one and are attached to `STRING`.
-   That is why `DATE`, `DATETIME`, and `TIME` have no rules: reaching `after` from
+   That is why `DATE` and `TIME` have no rules (and `DATETIME` only carries `epoch`
+and `epochMillis`, not `after` or `before`): reaching `after` from
    a `date()` head would need either a multi-valued `targetType` or a per-kind
    duplicate of the same rule. Both are worse than one honest `STRING` target
    today, but a set is the natural fix if the temporal kinds ever diverge.

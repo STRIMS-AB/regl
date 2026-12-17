@@ -12,20 +12,20 @@ JVM reference implementation of the [regl](..) universal validation specificatio
 <dependency>
     <groupId>dev.regl</groupId>
     <artifactId>regl-java</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'dev.regl:regl-java:0.1.1'
+implementation 'dev.regl:regl-java:0.1.2'
 ```
 
 ## Core Concepts
 
 - **`Schema`**: A set of path → field declarations. `schema.validate(document)` resolves every path against a decoded document and returns a `DocumentResult`.
-- **`Field` builders** (`StringField`, `NumberField`, `BooleanField`, `ListField`, `AnyField`): A chain of rules narrowed to one target type, so an incoherent chain does not compile. Created through `Rules.string()`, `Rules.number()`, `Rules.boolean_()`, `Rules.list()`, `Rules.any()`.
+- **`Field` builders** (`StringField`, `NumberField`, `IntegerField`, `BooleanField`, `ListField`, `DateField`, `DateTimeField`, `TimeField`, `AnyField`): A chain of rules narrowed to one target type, so an incoherent chain does not compile. Created through `Rules.string()`, `Rules.number()`, `Rules.integer()`, `Rules.boolean_()`, `Rules.list()`, `Rules.date()`, `Rules.dateTime()`, `Rules.time()`, `Rules.any()`.
 - **`DocumentResult`**: `isValid`, `errors`, `warnings` — one aggregated list rather than a throw on the first problem.
 - **`DocumentFinding`**: One problem in a whole document: `severity`, `kind` (`RULE_FAILED`, `TYPE_MISMATCH`, `UNREACHABLE`, `NOT_A_LIST`, `UNKNOWN_FIELD`), concrete `path`, `rule` (null for structural findings), `value`, and `message`.
 - **`Documents`**: The zero-dependency document decoders: `Documents.fromJson(text)` and `Documents.fromProperties(text)`, the latter expanding dotted `.properties` keys into the nested tree a schema's paths address. YAML decoding needs a real parser and lives in [`regl-cli`](../regl-cli), keeping this core dependency-free.
@@ -39,11 +39,12 @@ implementation 'dev.regl:regl-java:0.1.1'
 Build a schema, decode a document, validate:
 
 ```java
+import dev.regl.*;
 import static dev.regl.Rules.*;
 
 Schema schema = Schema.create()
     .field("name",           string().notNull().minLength(1).enumOf("api", "web"))
-    .field("server.port",     number().notNull().integer().lessThan(65536))
+    .field("server.port",     integer().notNull().lessThan(65536))
     .field("servers.*.host",  string().notNull().email())   // * matches every list element
     .field("tags",            list().notNull().unique())
     .strict();                                               // reject unknown keys
@@ -94,9 +95,8 @@ runtime, throwing `IllegalArgumentException` on a mismatch, exactly as the
 code form cannot even compile one:
 
 ```java
-Field<?> port = Field.of(TargetType.NUMBER, List.of(
+Field<?> port = Field.of(TargetType.INTEGER, List.of(
         new Rule(RuleType.NOT_NULL),
-        new Rule(RuleType.INTEGER),
         new Rule(RuleType.LESS_THAN, 65536)));
 
 Schema schema = Schema.create().field("server.port", port);
@@ -129,9 +129,13 @@ RuleEvaluators.register(new RuleEvaluator<Integer>() {
         return "Field '" + field + "' must be a day between 1 and " + maxDay + ".";
     }
 });
+```
 
-A custom evaluator gets the central type guard the built-ins get: a value of the
-wrong kind is reported as a `TYPE_MISMATCH`, never passed to the predicate.
+When run inside `Schema.validate(...)`, the schema checks the field's declared
+type first and reports a `TYPE_MISMATCH` before calling the predicate. Note that
+`RuleEvaluators.register(...)` does **not** automatically wrap custom evaluators
+with `matchesTargetType` (unlike built-in rules), so guard the input type inside
+`test(...)` if the rule is also called directly via scalar `Rule.validate(...)`.
 
 Custom rules enter a schema through `Field.of`, which checks the evaluator's
 declared target type at runtime — the same check the typed builders make at
@@ -139,7 +143,7 @@ compile time for built-ins:
 
 ```java
 Schema schema = Schema.create().field("schedule.day",
-        Field.of(TargetType.NUMBER, List.of(new Rule("dayOfMonth", 31))));
+        Field.of(TargetType.NUMBER, List.of(Rule.custom("dayOfMonth", 31))));
 ```
 
 ### 5. Constraint annotations
@@ -174,7 +178,7 @@ constraint — not because you should validate a document by hand:
   `warnOnly` flag. `Rule.validate(field, value)` evaluates it against one value
   and returns a `ValidationResult` with `errors` and `warnings`.
 - `RuleEvaluators` is the global registry: `require(code)`, `register(evaluator)`,
-  `test(evaluator, value, value)`.
+  `test(evaluator, input, value)`.
 - A `warnOnly` rule reports failures as warnings that never make a result
   invalid; severity in document findings mirrors it.
 
@@ -190,8 +194,9 @@ behaviour is defined by the hand-written predicates in
 correct.
 
 `RuleType.java` is **generated** from [`regl-spec/catalog.json`](../regl-spec/catalog.json),
-which is the canonical rule catalog. Do not edit `RuleType.java` by hand — the
-build regenerates it and any drift fails `mvn test`.
+which is the canonical rule catalog. Do not edit `RuleType.java` by hand —
+`mvn test` regenerates it when it drifts, and `mvn -Pci verify` fails on
+staleness without modifying it.
 
 ```bash
 mvn test

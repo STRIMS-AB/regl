@@ -7,7 +7,7 @@ executes; it is the contract both engines are tested against.
 | :--- | :--- |
 | `catalog.json` | Every validation rule, with `id`, `name`, `description`, `targetType`, `parameterType`. The rule set itself. |
 | `transformations-catalog.json` | Every value transformation function (`lowerCase`, `upperCase`, `trim`, `prefix`, `suffix`, `replace`, `multiply`, `roundTo`, `toNumber`, `formatDate`, `default`, `constant`, etc.) grouped by category (`STRING`, `NUMBER`, `COERCION`, `TEMPORAL`, `COMMON`). |
-| `i18n/<locale>.json` | Localized `name` / `description` / `error` per rule, plus a `findings` section for document-level messages. |
+| `i18n/<locale>.json` | Localized `name` / `description` / `error` per rule (under `rules`). |
 | `conformance/cases.json` | Scalar fixtures: rule × parameter × value → expected verdict. |
 | `conformance/document-cases.json` | Document fixtures: fields × documents, plus construction and formal-assembly pairs. |
 | `conformance/document-expected.json` | The golden transcript every document case must produce, asserted by both engines. |
@@ -36,8 +36,7 @@ the typed builders cannot drift from the rule set:
 4. Add i18n entries for all five locales, preserving `{value}` tokens.
 5. Add fixtures to `conformance/cases.json`, including both sides and at least
    one `typeMismatch` case.
-6. Run `mvn -Pci verify` in `regl-java` (regenerates `RuleType.java`, fails on
-   staleness) and `npm test` in `regl-ts`.
+6. Run `mvn test` in `regl-java` to regenerate `RuleType.java` locally, then `mvn -Pci verify` (fails on staleness without regenerating it) and `npm test` in `regl-ts`.
 
 ## Not every rule is about a value's kind
 
@@ -70,7 +69,7 @@ and failing sides, or the predicate is unverified.
 {
   "note": "...",
   "cases": [
-    { "rule": "minLength", "value": 3, "value": "abc", "expected": true }
+    { "rule": "minLength", "value": 3, "input": "abc", "expected": true }
   ]
 }
 ```
