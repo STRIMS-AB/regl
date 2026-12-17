@@ -4,13 +4,8 @@ The TypeScript validation core of [regl](https://github.com/STRIMS-AB/regl) — 
 
 ## Install
 
-`@regl/core` is **not yet published on npm** — build it from source:
-
 ```sh
-git clone https://github.com/STRIMS-AB/regl.git
-cd regl/regl-ts
-npm ci
-npm run build
+npm install @regl/core
 ```
 
 ## Use
