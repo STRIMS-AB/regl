@@ -82,7 +82,8 @@ class RegexTest {
         int found = 0;
         for (int i = 0; i < 20_000; i++) {
             String pattern = randomPattern(random, 3);
-            Pattern java = Pattern.compile(pattern.replace("$", "\\z")); // Java's $ also stops before a last line break
+            // Java's $ also stops before a last line break, and until Java 18 its \b took é for a letter of a word
+            Pattern java = Pattern.compile(pattern.replace("$", "\\z").replace("\\b", "(?:(?<=\\w)(?!\\w)|(?<!\\w)(?=\\w))"));
             Regex ours = assertDoesNotThrow(() -> Regex.of(pattern), pattern);
             for (int j = 0; j < 8; j++) {
                 String text = randomOf(random, 6, "a", "b", "c", "A", "1", " ", "\n", "-", "_", "é", "😀");
