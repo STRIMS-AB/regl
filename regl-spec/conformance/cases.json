@@ -1,5 +1,5 @@
 {
-  "note": "Shared cross-engine conformance fixtures. Every case MUST yield the same verdict in regl-java and regl-ts. 'expected: true' means the rule PASSES. Note that 'pattern' uses partial matching (java Matcher.find, JS RegExp.test), so an unanchored pattern passes when it matches anywhere in the value. Type-mismatch cases (\"typeMismatch\": true) assert that a value of the wrong kind for a rule's targetType is reported as a FAILURE rather than coerced, skipped, or throwing: a rule only speaks about values of its own target type.",
+  "note": "Shared cross-engine conformance fixtures. Every case MUST yield the same verdict in regl-java and regl-ts. 'expected: true' means the rule PASSES. Note that 'pattern' uses partial matching, so an unanchored pattern passes when it matches anywhere in the value. A field with a rule of 'refused' must not be built, and the error says 'why' in these words. Type-mismatch cases (\"typeMismatch\": true) assert that a value of the wrong kind for a rule's targetType is reported as a FAILURE rather than coerced, skipped, or throwing: a rule only speaks about values of its own target type.",
   "cases": [
     {
       "rule": "minLength",
@@ -99,14 +99,14 @@
     },
     {
       "rule": "pattern",
-      "value": "^(?=.*\\d)(?=.*[a-z])[a-z0-9]{6,}$",
-      "input": "abc123",
+      "value": "^(?:ORD|RET)-\\d{4}$",
+      "input": "RET-2026",
       "expected": true
     },
     {
       "rule": "pattern",
-      "value": "^(?=.*\\d)(?=.*[a-z])[a-z0-9]{6,}$",
-      "input": "abcdef",
+      "value": "^(?:ORD|RET)-\\d{4}$",
+      "input": "REF-2026",
       "expected": false
     },
     {
@@ -117,14 +117,14 @@
     },
     {
       "rule": "pattern",
-      "value": "^(\\w)\\1$",
-      "input": "aa",
+      "value": "^a|b$",
+      "input": "ax",
       "expected": true
     },
     {
       "rule": "pattern",
-      "value": "^(\\w)\\1$",
-      "input": "ab",
+      "value": "^a|b$",
+      "input": "xa",
       "expected": false
     },
     {
@@ -177,7 +177,7 @@
     },
     {
       "rule": "pattern",
-      "value": "(?<=\\$)\\d+",
+      "value": "\\$\\d+",
       "input": "cost $15",
       "expected": true
     },
@@ -191,6 +191,156 @@
       "rule": "pattern",
       "value": "^[a-z]+$",
       "input": "abc\n",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^[^a-z]*$",
+      "input": "ORD 12",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^[^a-z]*$",
+      "input": "ORd 12",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^\\p{Lu}\\p{L}*$",
+      "input": "Éva",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^\\p{Lu}\\p{L}*$",
+      "input": "éva",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^\\P{L}+$",
+      "input": "2026-10",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^[\\p{L}' -]+$",
+      "input": "Zoë O'Neil",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^.$",
+      "input": "😀",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^[😀-😂]{2}$",
+      "input": "😁😂",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^a.c$",
+      "input": "a\nc",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^\\s$",
+      "input": " ",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^\\d$",
+      "input": "٣",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "\\Bbar",
+      "input": "foobar",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "\\Bbar",
+      "input": "foo bar",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^(a|)$",
+      "input": "",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^x{0}$",
+      "input": "",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^(?:ab){2,}$",
+      "input": "ab",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^a{2,3}?$",
+      "input": "aaa",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^[\\]\\\\\\[-]+$",
+      "input": "]\\[-",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "^\\x41\\u00e9\\t$",
+      "input": "Aé\t",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "a$b",
+      "input": "a$b",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "(.*a){12}x",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^(a+)+$",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "^(a|b)*$",
+      "input": "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+      "expected": true
+    },
+    {
+      "rule": "pattern",
+      "value": "(?:(?:){2000000000}){2000000000}x",
+      "input": "abc",
+      "expected": false
+    },
+    {
+      "rule": "pattern",
+      "value": "(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)(?:|)x",
+      "input": "abc",
       "expected": false
     },
     {
@@ -1522,6 +1672,18 @@
     },
     {
       "rule": "dateFormat",
+      "value": "DD.MM.YYYY",
+      "input": "24.12.2026",
+      "expected": true
+    },
+    {
+      "rule": "dateFormat",
+      "value": "DD.MM.YYYY",
+      "input": "24x12x2026",
+      "expected": false
+    },
+    {
+      "rule": "dateFormat",
       "value": "YYYY-MM-DD",
       "input": "2026-10-02",
       "expected": true
@@ -1644,6 +1806,20 @@
       "note": "nor a date"
     },
     {
+      "rule": "dateFormat",
+      "value": "YYYY-MM-DD..........................................................................................",
+      "input": "2026-12-24..........................................................................................",
+      "expected": true,
+      "note": "the longest format, 100 characters"
+    },
+    {
+      "rule": "dateFormat",
+      "value": "YYYY-MM-DD...........................................................................................",
+      "input": "2026-12-24...........................................................................................",
+      "expected": false,
+      "note": "a longer one matches nothing"
+    },
+    {
       "rule": "isoDate",
       "input": "2026-10-02",
       "expected": true
@@ -1716,6 +1892,158 @@
       "value": "2026-01-01",
       "input": "2026-01-02",
       "expected": false
+    }
+  ],
+  "refused": [
+    {
+      "rule": "pattern",
+      "value": "^(?=.*\\d)[a-z0-9]+$",
+      "why": "The pattern cannot look ahead or behind (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a(?!b)",
+      "why": "The pattern cannot look ahead or behind (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "(?<=\\$)\\d+",
+      "why": "The pattern cannot look ahead or behind (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "(?<!a)b",
+      "why": "The pattern cannot look ahead or behind (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "^(\\w)\\1$",
+      "why": "The pattern cannot refer back to a group (at character 6)"
+    },
+    {
+      "rule": "pattern",
+      "value": "(?<n>a)\\k<n>",
+      "why": "The pattern cannot refer back to a group (at character 8)"
+    },
+    {
+      "rule": "pattern",
+      "value": "(?i)abc",
+      "why": "The pattern can only group with ( ), (?: ) and (?<name> ), not with (?i (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "(?>a)b",
+      "why": "The pattern can only group with ( ), (?: ) and (?<name> ), not with (?> (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "(a",
+      "why": "The pattern has a ( that is never closed (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a)",
+      "why": "The pattern has a ) that closes nothing (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "[a-z",
+      "why": "The pattern has a [ that is never closed (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "[]",
+      "why": "The pattern has an empty [ ]: write \\] for the character (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "[z-a]",
+      "why": "The pattern has a range that does not go up: z-a (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "[a-\\d]",
+      "why": "The pattern has a range that does not go up: a-\\d (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "[a-z&&[^b]]",
+      "why": "The pattern has && inside [ ]: write one & for the character (at character 5)"
+    },
+    {
+      "rule": "pattern",
+      "value": "[a[b]]",
+      "why": "The pattern has a [ inside [ ]: write \\[ for the character (at character 3)"
+    },
+    {
+      "rule": "pattern",
+      "value": "*a",
+      "why": "The pattern has nothing to repeat before * (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a++",
+      "why": "The pattern repeats a repeat: put the first one in (?: ) (at character 3)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a{2}{3}",
+      "why": "The pattern repeats a repeat: put the first one in (?: ) (at character 5)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a{3,1}",
+      "why": "The pattern has a repeat that ends before it starts: {3,1} (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "{a}",
+      "why": "The pattern has a { that counts nothing: write \\{ for the character (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "\\Qa\\E",
+      "why": "The pattern has an unknown \\Q (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a\\",
+      "why": "The pattern ends with a lone \\ (at character 2)"
+    },
+    {
+      "rule": "pattern",
+      "value": "\\p{Greek}",
+      "why": "The pattern names no category of Unicode after \\p: use one like {L}, {Lu} or {Nd} (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "\\x4",
+      "why": "The pattern needs 2 hexadecimal digits after \\x (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "\\ud83d",
+      "why": "The pattern has half a character: write the character itself (at character 1)"
+    },
+    {
+      "rule": "pattern",
+      "value": "a{1025}",
+      "why": "The pattern is too large: with its repeats written out it has more than 1024 steps"
+    },
+    {
+      "rule": "pattern",
+      "value": "(a{100}){100}",
+      "why": "The pattern is too large: with its repeats written out it has more than 1024 steps"
+    },
+    {
+      "rule": "pattern",
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "why": "The pattern is longer than 1000 characters"
+    },
+    {
+      "rule": "dateFormat",
+      "value": "YYYY-MM-DD...........................................................................................",
+      "why": "The date format is longer than 100 characters"
     }
   ],
   "typeCases": [

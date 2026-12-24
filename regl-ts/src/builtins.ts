@@ -1,8 +1,11 @@
 import { RuleEvaluators, ParameterType, TargetType, matchesTargetType, describeType } from './index';
+import { Regex } from './regex';
+import { MAX_DATE_FORMAT_LENGTH } from './dateFormat';
 
-const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-const UUID_PATTERN = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-const LANG_TAG_PATTERN = /^[a-zA-Z]{2,3}(-[a-zA-Z]{3}(-[a-zA-Z]{3}){0,2})?(-[a-zA-Z]{4})?(-[a-zA-Z]{2}|-[0-9]{3})?(-([a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(-x(-[a-zA-Z0-9]{1,8})+)?$/;
+const EMAIL_PATTERN = Regex.of('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+const UUID_PATTERN = Regex.of('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+const LANG_TAG_PATTERN = Regex.of('^[a-zA-Z]{2,3}(-[a-zA-Z]{3}(-[a-zA-Z]{3}){0,2})?(-[a-zA-Z]{4})?(-[a-zA-Z]{2}|-[0-9]{3})?'
+    + '(-([a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(-x(-[a-zA-Z0-9]{1,8})+)?$');
 
 /**
  * The ISO date-time form: the token pattern of an ISO-8601 date-time in UTC. A value in it
@@ -24,31 +27,10 @@ function inIsoDateTimeForm(v: string): boolean {
     return hour < 24 || (hour === 24 && minute === 0 && second === 0 && !/[1-9]/.test(m[6] ?? ''));
 }
 
-/** Same limit as the Java engine's `Regex.MAX_PATTERN_LENGTH`. */
-const MAX_PATTERN_LENGTH = 1000;
-const REGEX_CACHE_SIZE = 256;
-const regexCache = new Map<string, RegExp>();
-
-/**
- * Compiles a `pattern` rule's regex once per distinct source. Schemas may come from a URL, so
- * the pattern is untrusted: over-long ones are rejected (as in Java). Unlike Java, a running
- * JavaScript match cannot be interrupted, so there is no match timeout here.
- */
-function compileRegex(source: string): RegExp {
-    if (source.length > MAX_PATTERN_LENGTH) {
-        throw new Error(`Regex pattern is longer than ${MAX_PATTERN_LENGTH} characters.`);
-    }
-    let re = regexCache.get(source);
-    if (re) {
-        regexCache.delete(source);
-    } else {
-        re = new RegExp(source);
-        if (regexCache.size >= REGEX_CACHE_SIZE) {
-            regexCache.delete(regexCache.keys().next().value as string);
-        }
-    }
-    regexCache.set(source, re);
-    return re;
+/** How a date format is written as a pattern: its tokens are digits, the rest stands for itself. */
+function dateFormatPattern(format: string): RegExp {
+    return new RegExp('^' + format.replace(/YYYY|MM|DD|HH|mm|ss|[\\^$.*+?()[\]{}|/-]/g, part =>
+        part === 'YYYY' ? '\\d{4}' : part.length === 2 ? '\\d{2}' : '\\' + part) + '$');
 }
 
 function reg<P>(code: string, name: string, desc: string, type: ParameterType | null, targetType: TargetType, test: (v: any, p?: P) => boolean, msg: (f: string, v: any, p?: P) => string) {
@@ -127,7 +109,7 @@ export function registerBuiltIns() {
         (f, v, p) => `Exact length must be ${p}, but got ${v.length}.`
     );
     reg<string>('pattern', 'Regex Pattern', 'Requires text to match the regular expression: {value}.', ParameterType.STRING, TargetType.STRING,
-        (v, p) => typeof v !== 'string' || (p !== undefined && compileRegex(p).test(v)),
+        (v, p) => typeof v !== 'string' || (p !== undefined && Regex.of(p).find(v)),
         (f, v, p) => `Value does not match required regex pattern: ${p}`
     );
     reg<string>('contains', 'Contains Text', 'Requires text to contain the substring: {value}.', ParameterType.STRING, TargetType.STRING,
@@ -143,7 +125,7 @@ export function registerBuiltIns() {
         (f, v, p) => `Value must end with '${p}'.`
     );
     regFlag('email', 'Email Address', 'Requires a valid email address format.', TargetType.STRING,
-        (v) => EMAIL_PATTERN.test(String(v)),
+        (v) => EMAIL_PATTERN.find(String(v)),
         () => `Value is not a valid email address.`
     );
     regFlag('url', 'URL', 'Requires a valid HTTP or HTTPS URL.', TargetType.STRING,
@@ -156,11 +138,11 @@ export function registerBuiltIns() {
         () => `Value must be a valid HTTP or HTTPS URL.`
     );
     regFlag('uuid', 'UUID', 'Requires a valid UUID format.', TargetType.STRING,
-        (v) => UUID_PATTERN.test(String(v)),
+        (v) => UUID_PATTERN.find(String(v)),
         () => `Value is not a valid UUID format.`
     );
     regFlag('languageCode', 'Language Code', 'Requires a well-formed BCP-47 language tag.', TargetType.STRING,
-        (v) => LANG_TAG_PATTERN.test(String(v)),
+        (v) => LANG_TAG_PATTERN.find(String(v)),
         () => `Value is not a well-formed BCP-47 language tag (e.g. 'en', 'pt-BR').`
     );
     regFlag('lowercase', 'Lowercase', 'Requires all characters to be lowercase.', TargetType.STRING,
@@ -186,18 +168,12 @@ export function registerBuiltIns() {
     reg<string>('dateFormat', 'Date Format', 'Requires date/time string to match format pattern: {value}.', ParameterType.STRING, TargetType.STRING,
         (v, p) => {
             if (typeof v !== 'string' || !p) return true;
+            if (p.length > MAX_DATE_FORMAT_LENGTH) return false;
             if (p === 'YYYY-MM-DD') return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
             if (p === 'HH:mm:ss') return /^\d{2}:\d{2}:\d{2}$/.test(v);
             if (p === ISO_DATETIME_FORM) return inIsoDateTimeForm(v);
             if (p === 'iso' || p === 'iso8601') return !isNaN(Date.parse(v));
-            const regexStr = '^' + p
-                .replace(/YYYY/g, '\\d{4}')
-                .replace(/MM/g, '\\d{2}')
-                .replace(/DD/g, '\\d{2}')
-                .replace(/HH/g, '\\d{2}')
-                .replace(/mm/g, '\\d{2}')
-                .replace(/ss/g, '\\d{2}') + '$';
-            return new RegExp(regexStr).test(v);
+            return dateFormatPattern(p).test(v);
         },
         (f, v, p) => `Value '${v}' does not match date format '${p}'.`
     );

@@ -276,12 +276,23 @@ public final class Schema {
                     continue; // Skip if unset sibling
                 }
                 value = normalizeParamNumber(siblingVal);
+                if (rule.isType(RuleType.PATTERN) && !isPattern(value)) {
+                    continue; // Skip as well: the document holds no pattern there
+                }
             }
             if (RuleEvaluators.test(RuleEvaluators.require(rule.code()), hit.value, value)) continue;
             out.add(failure(entry.order, i, hit.path, rule,
                     RuleEvaluators.message(RuleEvaluators.require(rule.code()), hit.path, hit.value, value)));
         }
         return out;
+    }
+
+    private static boolean isPattern(Object value) {
+        try {
+            return value instanceof String s && Regex.of(s) != null;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private static Object normalizeParamNumber(Object val) {

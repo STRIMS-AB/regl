@@ -1,5 +1,6 @@
 import { registerBuiltIns } from './builtins';
 
+export * from './regex';
 export * from './schema';
 export * from './transforms';
 export * from './sidecar';

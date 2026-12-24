@@ -61,6 +61,18 @@ equal(applyTransform('2026-11-30T09:15:00Z', fromIso, undefined, 'YYYY-MM-DD'), 
 // What is not in the form is left as it came
 equal(applyTransform('2026-11-30T09:15:00.Z', fromIso, undefined, 'YYYY-MM-DD'), '2026-11-30T09:15:00.Z', 'formatDate of a lone point');
 equal(applyTransform('2026-11-30', { type: 'formatDate', param: 'YYYY-MM-DD' }, undefined, 'DD/MM/YYYY'), '30/11/2026', 'formatDate of a date');
+equal(applyTransform('1.2.2026', { type: 'formatDate', param: 'DD.MM.YYYY' }, undefined, 'YYYY-MM-DD'), '1.2.2026', 'formatDate of a day in one digit');
+
+// --- a format has at most 100 characters, and none is slow -----------------------
+
+const longest = 'YYYY' + '-'.repeat(96);
+equal(check(longest, longest.replace('YYYY', '2026')).valid, true, 'the longest format');
+equal(check(longest + '-', longest.replace('YYYY', '2026') + '-').valid, false, 'a longer one matches nothing');
+equal(applyTransform(longest.replace('YYYY', '2026') + '-', { type: 'formatDate', param: longest + '-' }, undefined, 'YYYY'),
+    longest.replace('YYYY', '2026') + '-', 'formatDate with a longer one');
+const started = Date.now();
+equal(applyTransform('1'.repeat(75) + 'x', { type: 'formatDate', param: 'MM'.repeat(50) }), '1'.repeat(75) + 'x', 'formatDate with 50 months');
+equal(Date.now() - started < 50, true, 'formatDate with 50 months ends within 50 ms');
 
 // --- summary --------------------------------------------------------------------
 

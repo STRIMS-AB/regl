@@ -79,6 +79,11 @@ and failing sides, or the predicate is unverified.
 `document-schema.md`: a value whose kind contradicts the rule's `targetType` must
 **fail** in both engines — never coerced, never skipped, never thrown.
 
+`refused` holds rules that cannot be used: a `pattern` outside the syntax both
+engines share ([README](../README.md#pattern-semantics)), a `dateFormat` that is
+too long. A field with one must not be built, and the error is `why`, word for
+word.
+
 ## Document fixtures
 
 `conformance/document-cases.json` describes whole documents rather than single

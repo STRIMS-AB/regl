@@ -159,16 +159,34 @@ Generated from `regl-spec/catalog.json` (`node scripts/sync-readme.mjs`); CI fai
 
 ### `pattern` semantics
 
-`pattern` is a **partial match** (the regex may match anywhere in the text; anchor with `^…$` for a full match), like JavaScript's `RegExp.test`. Because schemas may be fetched from a URL, the pattern is treated as untrusted input:
+`pattern` is a **partial match**: it may match anywhere in the text, like JavaScript's `RegExp.test`; anchor it with `^…$` for a full match.
 
-- A pattern longer than 1000 characters is rejected (`IllegalArgumentException` / `Error`).
-- Compiled patterns are cached per distinct source.
-- Java aborts a match that runs longer than one second and treats it as *not matching* (fails closed). JavaScript cannot interrupt a running match, so `regl-ts` has the length limit but no timeout; avoid nested quantifiers such as `(a+)+` in schemas you do not control.
-- The engines use their platform's regex dialect, so portable patterns stick to the common subset: character classes, `\d \w \s \b`, quantifiers (including lazy), groups, `(?:…)`, backreferences, lookahead and lookbehind. Java-only syntax (`(?i)` inline flags, possessive quantifiers, `\p{L}` without the `u` flag in JS) will not agree. One difference is normalized for you: Java's `$` is rewritten to match only at the very end of the text, as in JavaScript. The shared fixtures in `cases.json` pin this subset.
+A schema may come from anyone, and so may its patterns. Both engines therefore match with a small matcher of their own instead of their platform's. It reads each character of the text once and never tries one way after another, so no pattern is slow, and both engines take the same patterns and give the same answers. A pattern may use:
+
+| Syntax | Matches |
+| :--- | :--- |
+| `a`, `é`, `😀` | that character, always a whole one |
+| `.` | any character but a line break |
+| `[a-z_]`, `[^0-9]` | one of these characters; one that is none of these |
+| `\d`, `\w`, `\s` | a digit (`0-9`); a letter, digit or `_` (`A-Z a-z 0-9 _`); a space, a tab or a line break. `\D`, `\W` and `\S` match any other character |
+| `\p{L}` | a character of a Unicode category: `\p{L}` is a letter of any language, `\p{Lu}` a capital, `\p{Nd}` a digit. `\P{L}` matches any other character |
+| `\.`, `\\`, `\/` | the sign itself, after a backslash |
+| `\t`, `\n`, `\r`, `\f`, `\x41`, `\u00e9` | a tab, a line feed, a carriage return, a form feed, a character by its number |
+| `(ab)`, `(?:ab)`, `(?<name>ab)` | a group |
+| `ab\|cd` | one or the other |
+| `a*`, `a+`, `a?`, `a{3}`, `a{2,}`, `a{2,4}` | a repeat. A `?` after one is accepted and changes nothing |
+| `^`, `$` | the start and the very end of the text |
+| `\b`, `\B` | where a word starts or ends; where none does |
+
+Anything else is refused when the field is built, with an error that says what and where: looking ahead or behind (`(?=a)`, `(?<=a)`), referring back to a group (`\1`), flags (`(?i)`), a repeat of a repeat (`a++`). A value that must hold a digit and a letter takes two rules, `\d` and `[a-z]`, in place of one that looks ahead.
+
+A pattern has at most 1,000 characters and 1,024 steps: a character or a class is a step, and a repeat is written out, so `[a-z]{3}` is three. The patterns of one field have at most 1,024 steps together.
+
+`cases.json` pins the syntax for both engines, and its `refused` list the words of each refusal.
 
 ### `dateFormat` patterns
 
-`dateFormat` takes a token pattern: `YYYY`, `MM`, `DD`, `HH`, `mm` and `ss` stand for their digits, any other letter for itself (the `T` and the `Z` of `YYYY-MM-DDTHH:mm:ssZ`).
+`dateFormat` takes a token pattern: `YYYY`, `MM`, `DD`, `HH`, `mm` and `ss` stand for their digits, any other letter for itself (the `T` and the `Z` of `YYYY-MM-DDTHH:mm:ssZ`). It has at most 100 characters: a longer one is refused when the field is built, and one that is taken from the document matches nothing.
 
 In the **ISO date-time form**, `YYYY-MM-DDTHH:mm:ssZ`, a value may carry a fraction of a second after its seconds, one to nine digits: `2026-11-30T09:15:00.250Z`. `Z` stays a literal, so a value with an offset is not in this form. No other pattern takes a fraction: an `HH:mm:ss` time and a `YYYY-MM-DD` date are written exactly so. `formatDate` reads such a value as well, and writes its result to the second.
 
@@ -300,6 +318,7 @@ for (DocumentFinding finding : result.errors()) {
 | Every catalog rule has an i18n entry in `en.json` | `CatalogParityTest` |
 | Java verdicts match the shared fixtures | `ConformanceTest` |
 | TypeScript verdicts and metadata match the same fixtures | `regl-ts`: `npm test` |
+| No `pattern` is slow: patterns made to be are answered within 50 ms, over 1,000 texts too | `RegexTest` / `regl-ts`: `npm test` |
 | Every rule × every mismatched value kind fails identically in both engines (no coercion, no skip, no throw) | `cases.json` `typeMismatch` cases |
 | Document findings match the shared golden transcript, in order | `DocumentConformanceTest` / `regl-ts`: `npm test` |
 | Regenerating the golden transcript in either engine yields a byte-identical file | `GenerateDocumentGolden` / `regl-ts`: `npm run golden` |
@@ -337,8 +356,8 @@ regl is published to Maven Central under the group `dev.regl` (`regl-java`, then
    token of the Portal), `MAVEN_GPG_PRIVATE_KEY` and `MAVEN_GPG_PASSPHRASE` (the signing
    key).
 2. Set the version in `regl-java/pom.xml` and `regl-cli/pom.xml` (and the version of
-   `regl-java` that `regl-cli` depends on), commit, and push a tag: `git tag v0.1.2 && git
-   push origin v0.1.2`. The workflow `.github/workflows/publish.yml` runs
+   `regl-java` that `regl-cli` depends on), commit, and push a tag: `git tag v0.2.0 && git
+   push origin v0.2.0`. The workflow `.github/workflows/publish.yml` runs
    `mvn -Prelease clean deploy` in both: sources, javadoc, signatures, upload.
 
 By hand, with a `central` server in `~/.m2/settings.xml` holding the Portal token and a GPG

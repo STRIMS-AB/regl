@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 /**
  * Registry of {@link RuleEvaluator}s, keyed by rule code. The built-in
@@ -26,15 +25,15 @@ import java.util.regex.Pattern;
 public final class RuleEvaluators {
 
     private static final Map<String, RuleEvaluator<?>> EVALUATORS = new LinkedHashMap<>();
-    private static final Pattern EMAIL_PATTERN =
-            Pattern.compile("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-    private static final Pattern UUID_PATTERN =
-            Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+    private static final Regex EMAIL_PATTERN =
+            Regex.of("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    private static final Regex UUID_PATTERN =
+            Regex.of("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
     /**
      * Simplified BCP-47 well-formedness: language[-extlang][-script][-region][-variant...](-x-private...).
      * Grandfathered and extension (singleton) subtags are not modelled.
      */
-    private static final Pattern LANG_TAG_PATTERN = Pattern.compile(
+    private static final Regex LANG_TAG_PATTERN = Regex.of(
             "^[a-zA-Z]{2,3}(-[a-zA-Z]{3}(-[a-zA-Z]{3}){0,2})?(-[a-zA-Z]{4})?(-[a-zA-Z]{2}|-[0-9]{3})?"
                     + "(-([a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(-x(-[a-zA-Z0-9]{1,8})+)?$");
 
@@ -312,7 +311,7 @@ public final class RuleEvaluators {
                     return "Exact length must be " + p + ", but got " + s.length() + ".";
                 });
         reg("pattern", "Regex Pattern", "Requires text to match the regular expression: {value}.", String.class, TargetType.STRING,
-                (value, p) -> !(value instanceof String s) || (p != null && Regex.find(p, s)),
+                (value, p) -> !(value instanceof String s) || (p != null && Regex.of(p).find(s)),
                 (field, value, p) -> "Value does not match required regex pattern: " + p);
         reg("contains", "Contains Text", "Requires text to contain the substring: {value}.", String.class, TargetType.STRING,
                 (value, p) -> !(value instanceof String s) || (p != null && s.contains(p)),
@@ -323,10 +322,8 @@ public final class RuleEvaluators {
         reg("endsWith", "Ends With", "Requires text to end with: {value}.", String.class, TargetType.STRING,
                 (value, p) -> !(value instanceof String s) || (p != null && s.endsWith(p)),
                 (field, value, p) -> "Value must end with '" + p + "'.");
-        regFlag("email", "Email Address", "Requires a valid email address format.", TargetType.STRING, value -> {
-            String s = (String) value;
-            return EMAIL_PATTERN.matcher(s).matches();
-        }, (field, value, p) -> "Value is not a valid email address.");
+        regFlag("email", "Email Address", "Requires a valid email address format.", TargetType.STRING, value -> EMAIL_PATTERN.find((String) value),
+                (field, value, p) -> "Value is not a valid email address.");
         regFlag("url", "URL", "Requires a valid HTTP or HTTPS URL.", TargetType.STRING, value -> {
             String s = (String) value;
             try {
@@ -337,9 +334,9 @@ public final class RuleEvaluators {
                 return false;
             }
         }, (field, value, p) -> "Value must be a valid HTTP or HTTPS URL.");
-        regFlag("uuid", "UUID", "Requires a valid UUID format.", TargetType.STRING, value -> UUID_PATTERN.matcher((String) value).matches(),
+        regFlag("uuid", "UUID", "Requires a valid UUID format.", TargetType.STRING, value -> UUID_PATTERN.find((String) value),
                 (field, value, p) -> "Value is not a valid UUID format.");
-        regFlag("languageCode", "Language Code", "Requires a well-formed BCP-47 language tag.", TargetType.STRING, value -> LANG_TAG_PATTERN.matcher((String) value).matches(),
+        regFlag("languageCode", "Language Code", "Requires a well-formed BCP-47 language tag.", TargetType.STRING, value -> LANG_TAG_PATTERN.find((String) value),
                 (field, value, p) -> "Value is not a well-formed BCP-47 language tag (e.g. 'en', 'pt-BR').");
         regFlag("lowercase", "Lowercase", "Requires all characters to be lowercase.", TargetType.STRING, value -> ((String) value).equals(((String) value).toLowerCase()),
                 (field, value, p) -> "Value must be all lowercase.");

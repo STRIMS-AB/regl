@@ -229,6 +229,22 @@ class SchemaFileTest {
         }
 
         @Test
+        @DisplayName("a pattern that cannot be used is rejected, naming the field or the type it is in")
+        void badPattern() {
+            IllegalArgumentException inField = assertThrows(IllegalArgumentException.class,
+                    () -> SchemaFile.fromTree(json("""
+                            { "fields": { "orders.*.code": { "type": "STRING", "rules": [ { "pattern": "a(?=b)" } ] } } }
+                            """)));
+            assertEquals("In field 'orders.*.code': The pattern cannot look ahead or behind (at character 2)",
+                    inField.getMessage());
+            IllegalArgumentException inType = assertThrows(IllegalArgumentException.class,
+                    () -> SchemaFile.fromTree(json("""
+                            { "types": { "Code": { "type": "STRING", "rules": [ { "pattern": "(a" } ] } }, "fields": {} }
+                            """)));
+            assertEquals("In type 'Code': The pattern has a ( that is never closed (at character 1)", inType.getMessage());
+        }
+
+        @Test
         @DisplayName("an enum value must be an array of strings")
         void badEnumValue() {
             assertThrows(IllegalArgumentException.class,

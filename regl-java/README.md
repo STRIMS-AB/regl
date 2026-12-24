@@ -12,14 +12,14 @@ JVM reference implementation of the [regl](..) universal validation specificatio
 <dependency>
     <groupId>dev.regl</groupId>
     <artifactId>regl-java</artifactId>
-    <version>0.1.2</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
 ### Gradle
 
 ```groovy
-implementation 'dev.regl:regl-java:0.1.2'
+implementation 'dev.regl:regl-java:0.2.0'
 ```
 
 ## Core Concepts

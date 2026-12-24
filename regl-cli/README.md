@@ -27,7 +27,7 @@ specified by [`regl-spec/document-schema.md`](../regl-spec/document-schema.md)
 <dependency>
     <groupId>dev.regl</groupId>
     <artifactId>regl-cli</artifactId>
-    <version>0.1.2</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 

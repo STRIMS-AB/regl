@@ -11,8 +11,9 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /**
@@ -24,6 +25,9 @@ import java.util.regex.Pattern;
  *
  * <p>A token pattern is written to the second. One of them, the ISO date-time form
  * ({@link #ISO_DATETIME_FORM}), also reads a fraction of a second: see {@link #parse}.
+ *
+ * <p>A pattern may come from anyone, in a schema or in the document it checks: it has at most
+ * {@link #MAX_LENGTH} characters, and only the ones used last are kept.
  */
 public final class TemporalFormats {
 
@@ -58,7 +62,17 @@ public final class TemporalFormats {
             "ss", "ss"
     );
 
-    private static final Map<String, DateTimeFormatter> FORMATTER_CACHE = new ConcurrentHashMap<>();
+    /** The most characters in a pattern. */
+    public static final int MAX_LENGTH = 100;
+
+    static final int CACHE_SIZE = 256;
+    static final Map<String, DateTimeFormatter> CACHE = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, DateTimeFormatter> eldest) {
+                    return size() > CACHE_SIZE;
+                }
+            });
 
     /**
      * Translates a token pattern ({@code YYYY-MM-DD}, {@code HH:mm:ss}, etc.) into a Java
@@ -89,16 +103,27 @@ public final class TemporalFormats {
     }
 
     /**
-     * Returns a cached {@link DateTimeFormatter} for either a token pattern
+     * Returns the {@link DateTimeFormatter} for either a token pattern
      * or standard Java format pattern.
+     *
+     * @throws IllegalArgumentException when the pattern is longer than {@link #MAX_LENGTH}
+     *                                  characters, or cannot be read as one
      */
     public static DateTimeFormatter formatterFor(String pattern) {
-        return FORMATTER_CACHE.computeIfAbsent(pattern, p -> {
-            if ("iso".equalsIgnoreCase(p) || "iso8601".equalsIgnoreCase(p)) {
-                return DateTimeFormatter.ISO_DATE_TIME;
-            }
-            return DateTimeFormatter.ofPattern(tokenToJavaPattern(p));
-        });
+        DateTimeFormatter formatter = CACHE.get(pattern);
+        if (formatter == null) {
+            requireLength(pattern);
+            boolean iso = "iso".equalsIgnoreCase(pattern) || "iso8601".equalsIgnoreCase(pattern);
+            formatter = iso ? DateTimeFormatter.ISO_DATE_TIME : DateTimeFormatter.ofPattern(tokenToJavaPattern(pattern));
+            CACHE.put(pattern, formatter);
+        }
+        return formatter;
+    }
+
+    static void requireLength(String pattern) {
+        if (pattern.length() > MAX_LENGTH) {
+            throw new IllegalArgumentException("The date format is longer than " + MAX_LENGTH + " characters");
+        }
     }
 
     /**

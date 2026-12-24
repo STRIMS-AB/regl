@@ -126,7 +126,7 @@ public final class SchemaFile {
         boolean isStrict = Boolean.TRUE.equals(strict);
         Schema schema = Schema.create().maxDepth(depth);
         for (FieldSpec field : fields) {
-            schema = schema.field(field.path(), Field.of(field.type(), field.rules()));
+            schema = schema.field(field.path(), field(field.type(), field.rules(), "field '" + field.path() + "'"));
         }
         return new LoadedSchema(isStrict ? schema.strict() : schema, isStrict, depth, fields);
     }
@@ -178,7 +178,7 @@ public final class SchemaFile {
         merged.addAll(decl.rules());
         // A type is checked when resolved, referenced or not — the same errors
         // the code form raises, for every types entry at load.
-        Field.of(base.type(), merged.stream().map(RuleSpec::rule).toList());
+        field(base.type(), merged.stream().map(RuleSpec::rule).toList(), "type '" + name + "'");
         Boolean warn = decl.warn() != null ? decl.warn() : base.warn();
         stack.remove(name);
         ResolvedType result = new ResolvedType(base.type(), List.copyOf(merged), warn);
@@ -246,6 +246,15 @@ public final class SchemaFile {
         Boolean entry = fieldWarn != null ? fieldWarn : typeWarn;
         boolean warn = spec.marked() || Boolean.TRUE.equals(entry);
         return warn ? spec.rule().withWarnOnly(true) : spec.rule();
+    }
+
+    /** {@link Field#of}, saying in which field or type a rule is refused. */
+    private static Field<?> field(TargetType type, List<Rule> rules, String where) {
+        try {
+            return Field.of(type, rules);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("In " + where + ": " + e.getMessage(), e);
+        }
     }
 
     // --- rules ----------------------------------------------------------------

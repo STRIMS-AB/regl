@@ -115,6 +115,30 @@ class SchemaTest {
             assertFalse(invalid.isValid());
             assertEquals(List.of("endDate/greaterThan"), rules(invalid));
         }
+
+        @Test
+        @DisplayName("a pattern can come from the document, and is skipped when it cannot be used")
+        void patternFromTheDocument() {
+            Schema schema = Schema.create().field("form", string()).field("code", string().pattern("$form"));
+
+            assertTrue(schema.validate(doc("{\"form\": \"^[A-Z]+$\", \"code\": \"SE\"}")).isValid());
+            assertEquals(List.of("code/pattern"),
+                    rules(schema.validate(doc("{\"form\": \"^[A-Z]+$\", \"code\": \"se\"}"))));
+            assertTrue(schema.validate(doc("{\"form\": \"a(?=b)\", \"code\": \"se\"}")).isValid());
+        }
+
+        @Test
+        @DisplayName("a date format can come from the document, and matches nothing when it is too long")
+        void dateFormatFromTheDocument() {
+            Schema schema = Schema.create().field("form", string()).field("day", string().dateFormat("$form"));
+
+            assertTrue(schema.validate(doc("{\"form\": \"DD.MM.YYYY\", \"day\": \"24.12.2026\"}")).isValid());
+            assertEquals(List.of("day/dateFormat"),
+                    rules(schema.validate(doc("{\"form\": \"DD.MM.YYYY\", \"day\": \"2026-12-24\"}"))));
+            String dots = ".".repeat(200_000);
+            assertEquals(List.of("day/dateFormat"),
+                    rules(schema.validate(doc("{\"form\": \"YYYY" + dots + "\", \"day\": \"2026" + dots + "\"}"))));
+        }
     }
 
     @Nested

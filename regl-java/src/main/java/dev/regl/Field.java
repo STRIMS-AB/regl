@@ -29,9 +29,32 @@ public abstract class Field<SELF extends Field<SELF>> implements RuleContainer<S
     private final TargetType type;
     private final List<Rule> rules;
 
+    /** @throws IllegalArgumentException if a pattern or a date format among {@code rules} cannot be used, saying why */
     protected Field(TargetType type, List<Rule> rules) {
         this.type = type;
         this.rules = List.copyOf(rules);
+        requireUsable(this.rules);
+    }
+
+    /**
+     * Throws unless every pattern and date format can be used, and the patterns together are no
+     * larger than one may be: a value is checked against each. A pattern that is taken from the
+     * document counts as the largest.
+     */
+    private static void requireUsable(List<Rule> rules) {
+        int steps = 0;
+        for (Rule rule : rules) {
+            boolean fromDocument = Rule.isFieldRef(rule.value());
+            if (rule.isType(RuleType.PATTERN)) {
+                steps += fromDocument ? Regex.MAX_STEPS : Regex.of((String) rule.value()).steps();
+            } else if (rule.isType(RuleType.DATE_FORMAT) && !fromDocument) {
+                TemporalFormats.requireLength((String) rule.value());
+            }
+        }
+        if (steps > Regex.MAX_STEPS) {
+            throw new IllegalArgumentException("The patterns of one field are too large together: they have more than "
+                    + Regex.MAX_STEPS + " steps");
+        }
     }
 
     @Override

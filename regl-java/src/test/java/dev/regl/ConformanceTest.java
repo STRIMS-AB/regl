@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Runs the shared conformance fixtures in {@code regl-spec/conformance/cases.json}
@@ -99,6 +100,20 @@ class ConformanceTest {
         boolean actual = RuleEvaluators.test(evaluator, coerceValue(input), coerceRuleValue(value));
         assertEquals(expected, actual,
                 "Rule '" + rule + "' with value " + value + " on input " + input);
+    }
+
+    private static Stream<Object[]> refused() {
+        return Spec.readArray("conformance/cases.json", "refused").stream()
+                .map(c -> new Object[]{c.get("rule"), c.get("value"), c.get("why")});
+    }
+
+    @ParameterizedTest(name = "{0}: {2}")
+    @MethodSource("refused")
+    @DisplayName("a field with a rule that cannot be used is refused, in the same words")
+    void refusesRule(String code, String value, String why) {
+        var rule = new Rule(code, value, null, false);
+        var e = assertThrows(IllegalArgumentException.class, () -> Field.of(TargetType.STRING, List.of(rule)));
+        assertEquals(why, e.getMessage());
     }
 
     /**

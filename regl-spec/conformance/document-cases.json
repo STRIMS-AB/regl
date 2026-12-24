@@ -1049,6 +1049,20 @@
           "value": 0
         }
       ]
+    },
+    {
+      "name": "patterns too large together",
+      "type": "STRING",
+      "rules": [
+        {
+          "code": "pattern",
+          "value": "[a-z]{600}"
+        },
+        {
+          "code": "pattern",
+          "value": "[0-9]{600}"
+        }
+      ]
     }
   ],
   "formalAccepted": [
@@ -1071,6 +1085,20 @@
       "rules": [
         {
           "code": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "patterns together as large as one may be",
+      "type": "STRING",
+      "rules": [
+        {
+          "code": "pattern",
+          "value": "[a-z]{512}"
+        },
+        {
+          "code": "pattern",
+          "value": "[0-9]{512}"
         }
       ]
     }

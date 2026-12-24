@@ -1309,10 +1309,11 @@ same reason — one exact spelling each, so no lookup can be a guess.
 A schema file is checked when it is loaded, before any document is read, with
 the same errors the code form raises at construction: an unknown rule code, a
 `type` that is not a target type or a declared type, an argument of the wrong
-shape, overlapping paths, a path deeper than `maxDepth` (§11) — and the two the
-terse shape adds: an unknown key, and a repeated key (above). The exception is
-the same `IllegalArgumentException` — a schema file is just another way of
-building a schema, so a bad one is the same class of fault as a badly built one.
+shape, a `pattern` outside the shared syntax, a `dateFormat` that is too long,
+overlapping paths, a path deeper than `maxDepth` (§11) — and the two the terse
+shape adds: an unknown key, and a repeated key (above). The exception is the
+same `IllegalArgumentException` — a schema file is just another way of building
+a schema, so a bad one is the same class of fault as a badly built one.
 
 A schema file cannot express anything the code form cannot. If a format feature
 would need new semantics, that is a spec change, not a schema-file feature.
@@ -1788,6 +1789,7 @@ Recorded here so the reasoning survives, not just the outcome.
 | Temporal strings | `dateFormat`, `isoDate`, `isoDateTime`, `isoTime`, `after`, and `before` all target `STRING`, and so live on `StringField` only. A document holds temporal *values* as strings, so `STRING` is where they are observable; `DATE` and `TIME` carry no rules of their own, while `DATETIME` carries `epoch` and `epochMillis` (see next row). | §4 |
 | Epoch rules target `DATETIME` | A Unix timestamp in seconds or milliseconds is an instant, not a calendar day and not a time of day. Keeping them on `NumberField` would put `epoch` next to `positiveInteger` and `positive`, implying a bare number is a timestamp. | §4 |
 | Formal field construction | `Field.of(...)` validates target types and throws `IllegalArgumentException`. | §4 |
+| Regular expressions | One small matcher in both engines, linear in the text, for a syntax both share. The platforms' own engines differ, and some patterns keep them busy for ever. A pattern is refused when its field is built, never while a document is checked. | README |
 | Terse rule lists | `with(...)` takes rule factories as values, so a rule can be named rather than called. The head still fixes the type at compile time and each factory still type-checks its argument; only the compile-time rejection of a mis-targeted rule is traded for length, and `with(...)` applies the same check as `Field.of(...)` through one shared routine, so the spellings cannot disagree. | §4 |
 | Shared rules | The two `ANY`-target rules — `notNull`, `enum` — are declared once, on the shared builder base, so every builder carries them and no builder repeats them. | §4 |
 | Two fields matching one path | Not allowed. Overlap is a construction-time `IllegalArgumentException`. | §11 |

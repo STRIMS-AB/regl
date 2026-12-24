@@ -1,5 +1,7 @@
 import { RuleEvaluators, ParameterType, TargetType, Rule, matchesTargetType, describeType } from './index';
 import { overlaps, parsePath, joinPath, comparePaths } from './path';
+import { Regex } from './regex';
+import { MAX_DATE_FORMAT_LENGTH } from './dateFormat';
 
 export type Severity = 'ERROR' | 'WARNING';
 
@@ -74,7 +76,10 @@ export interface Field {
  * so a chain can only name rules that make sense for its declared type.
  */
 abstract class TypedField<SELF extends TypedField<SELF>> {
-    protected constructor(readonly type: TargetType, readonly rules: Rule[]) {}
+    /** @throws if a pattern or a date format among `rules` cannot be used, saying why */
+    protected constructor(readonly type: TargetType, readonly rules: Rule[]) {
+        requireUsable(rules);
+    }
 
     /** Requires the value to be present and not null. */
     notNull(): SELF {
@@ -447,6 +452,24 @@ function requireTarget(type: TargetType, rule: Rule): void {
     throw new Error(
         `Field declares type ${type} but rule '${rule.code}' targets ${evaluator.targetType}.`
     );
+}
+
+/**
+ * Throws unless every pattern and date format can be used, and the patterns together are no
+ * larger than one may be: a value is checked against each.
+ */
+function requireUsable(rules: Rule[]): void {
+    let steps = 0;
+    for (const rule of rules) {
+        if (rule.code === 'pattern') steps += Regex.of(rule.value).steps;
+        if (rule.code === 'dateFormat' && rule.value.length > MAX_DATE_FORMAT_LENGTH) {
+            throw new Error(`The date format is longer than ${MAX_DATE_FORMAT_LENGTH} characters`);
+        }
+    }
+    if (steps > Regex.MAX_STEPS) {
+        throw new Error('The patterns of one field are too large together: they have more than '
+            + `${Regex.MAX_STEPS} steps`);
+    }
 }
 
 export function fieldOf(type: TargetType, rules: Rule[]): Field {

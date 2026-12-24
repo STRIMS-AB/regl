@@ -1,4 +1,4 @@
-import { RuleEvaluators, TargetType, matchesTargetType } from '../src/index';
+import { Rule, RuleEvaluators, TargetType, fieldOf, matchesTargetType } from '../src/index';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -24,6 +24,8 @@ const cases = scalarFixtures.cases as Array<{ rule: string; value?: any; input: 
 // Target types are shared too. The rule cases cannot cover them: no rule targets
 // INTEGER, because `integer` became the type.
 const typeCases = (scalarFixtures.typeCases ?? []) as Array<{ type: string; input: any; expected: boolean }>;
+
+const refused = scalarFixtures.refused as Array<{ rule: string; value: string; why: string }>;
 
 const catalog = JSON.parse(readFileSync(specPath('catalog.json'), 'utf8')) as Array<{
     id: string;
@@ -100,6 +102,17 @@ for (const c of typeCases) {
     }
 }
 
+// A rule that cannot be used: the field is refused, in the same words as in Java.
+for (const c of refused) {
+    let why = 'accepted';
+    try {
+        fieldOf(TargetType.STRING, [new Rule(c.rule, c.value)]);
+    } catch (e) {
+        why = (e as Error).message;
+    }
+    if (why !== c.why) fail(`${c.rule} ${JSON.stringify(c.value)}: got ${JSON.stringify(why)}, want ${JSON.stringify(c.why)}`);
+}
+
 // Every catalog rule needs at least one case, or its predicate is unverified.
 for (const id of catalogIds) {
     if (!covered.has(id)) {
@@ -107,10 +120,10 @@ for (const id of catalogIds) {
     }
 }
 
-const total = cases.length + typeCases.length + catalogIds.size;
+const total = cases.length + typeCases.length + refused.length + catalogIds.size;
 if (failures === 0) {
     console.log(`ok  ${catalogIds.size} catalog rules, ${cases.length} conformance cases, `
-        + `${typeCases.length} type cases`);
+        + `${typeCases.length} type cases, ${refused.length} refused rules`);
 } else {
     console.error(`\n${failures} of ${total} checks failed`);
     process.exit(1);

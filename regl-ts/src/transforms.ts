@@ -1,3 +1,5 @@
+import { MAX_DATE_FORMAT_LENGTH } from './dateFormat';
+
 /**
  * Canonical value transformation functions defined in
  * `regl-spec/transformations-catalog.json`.
@@ -214,6 +216,7 @@ function formatEpoch(epoch: number, output: string): any {
 }
 
 function parseTokenDate(input: string, pattern: string): Date | null {
+    if (pattern.length > MAX_DATE_FORMAT_LENGTH) return null;
     // A value in the ISO date-time form may carry a fraction of a second after its seconds,
     // one to nine digits. The result is written to the second, so the fraction is dropped.
     if (pattern === DEFAULT_ISO_DATETIME) input = input.replace(/\.\d{1,9}Z$/, 'Z');
@@ -227,7 +230,7 @@ function parseTokenDate(input: string, pattern: string): Date | null {
         for (const token of tokens) {
             if (pattern.startsWith(token, i)) {
                 order.push({ token, group: group++ });
-                regex += token === 'YYYY' ? '(\\d{4})' : '(\\d{1,2})';
+                regex += token === 'YYYY' ? '(\\d{4})' : '(\\d{2})';
                 i += token.length;
                 matched = true;
                 break;

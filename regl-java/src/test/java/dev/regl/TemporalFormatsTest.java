@@ -95,5 +95,21 @@ class TemporalFormatsTest {
         // What is not in the form is left as it came
         assertEquals("2026-11-30T09:15:00.Z", Transforms.apply("2026-11-30T09:15:00.Z", fromIso, null, "YYYY-MM-DD"));
         assertEquals("30/11/2026", Transforms.apply("2026-11-30", new Transform(TransformType.FORMAT_DATE, "YYYY-MM-DD"), null, "DD/MM/YYYY"));
+        assertEquals("1.2.2026", Transforms.apply("1.2.2026", new Transform(TransformType.FORMAT_DATE, "DD.MM.YYYY"), null, "YYYY-MM-DD"));
+    }
+
+    @Test
+    @DisplayName("a format has at most 100 characters, and only the ones used last are kept")
+    void formatsAreShortAndFew() {
+        String longest = "YYYY" + "-".repeat(TemporalFormats.MAX_LENGTH - 4);
+        assertTrue(TemporalFormats.matchesPattern(longest, longest.replace("YYYY", "2026")));
+        assertFalse(TemporalFormats.matchesPattern(longest + "-", longest.replace("YYYY", "2026") + "-"));
+        assertEquals("The date format is longer than 100 characters", assertThrows(IllegalArgumentException.class,
+                () -> TemporalFormats.formatterFor(longest + "-")).getMessage());
+        String value = "2026" + "-".repeat(TemporalFormats.MAX_LENGTH - 3);
+        assertEquals(value, Transforms.apply(value, new Transform(TransformType.FORMAT_DATE, longest + "-"), null, "YYYY"));
+
+        for (int i = 0; i < 1_000; i++) TemporalFormats.matchesPattern("YYYY " + i, "2026 " + i);
+        assertEquals(TemporalFormats.CACHE_SIZE, TemporalFormats.CACHE.size());
     }
 }

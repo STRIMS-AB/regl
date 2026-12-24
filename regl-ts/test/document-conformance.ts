@@ -340,7 +340,7 @@ const nonFactoryExports = new Set([
     'serializeTransformStep', 'resolveSidecarType', 'parseRuleStep', 'buildSchemaFromSidecar',
     'runSidecarPipeline', 'parseFindingPath', 'findingsForRow',
     'TransformStep', 'TransformRule', 'SidecarFieldSpec', 'ReglSidecar', 'IgnoredRow',
-    'AppliedTransform', 'SidecarPipelineResult', 'TabularDocument'
+    'AppliedTransform', 'SidecarPipelineResult', 'TabularDocument', 'Regex'
 ]);
 
 const factoryExports = Object.keys(ruleFactories).filter(
