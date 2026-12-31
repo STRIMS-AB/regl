@@ -76,7 +76,7 @@ regl/
 ## Implementations
 
 - **[Java core (`regl-java`)](regl-java/README.md)**: Maven/Gradle dependency (`dev.regl:regl-java`), the zero-dependency validation core — schema validation with deterministic `DocumentFinding`s, document decoding for JSON and `.properties`, and the rule engine the schema runs on. Also carries constraint annotations (`@MinLength`, `@Email`, etc. — currently declarative metadata, with no reflective engine behind them yet).
-- **[The CLI (`regl-cli`)](regl-cli/README.md)**: `regl <schema> <document>` — schema files in JSON or YAML, document decoding in all three formats, URL loading, canonical `--json` output, and the 0/1/2 exit codes (invoking `regl` with 0 or 1 arguments prints usage and exits `0`, not `2`). Published on Maven Central as `dev.regl:regl-cli` (for embedding the schema loader) and buildable from source for the `bin/regl` launcher.
+- **[The CLI (`regl-cli`)](regl-cli/README.md)**: `regl <schema> <document>` — schema files in JSON or YAML, document decoding in all three formats, URL loading, canonical `--json` output, and the 0/1/2 exit codes. Published on Maven Central as `dev.regl:regl-cli` (for embedding the schema loader) and buildable from source for the `bin/regl` launcher.
 - **[TypeScript core (`regl-ts`)](regl-ts/README.md)**: npm package (`@regl/core`) with the same schema API for Node.js, browsers, and dashboard UIs; its decoders and CLI follow the Java ones against the same fixtures.
 
 ---

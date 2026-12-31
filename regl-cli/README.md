@@ -102,9 +102,9 @@ type is a `TYPE_MISMATCH` finding, never a conversion.
 
 | Code | Meaning |
 | :--- | :--- |
-| 0 | The document is valid (warnings may be present), or `regl` was invoked with 0 or 1 positional arguments (prints usage). |
+| 0 | The document is valid (warnings may be present). |
 | 1 | The document is invalid: at least one error-level finding. |
-| 2 | Nothing was validated: a usage error (e.g. invalid flags or missing arguments to `validate`/`schema`), an unreadable or undecodable schema or document, or an invalid schema. |
+| 2 | Nothing was validated: a usage error (e.g. invalid flags or missing arguments), an unreadable or undecodable schema or document, or an invalid schema. |
 
 The distinction is for pipelines: 1 means "the document is wrong", 2 means
 "regl could not do the job" — a CI step that regl itself failed to run should

@@ -4,8 +4,10 @@ import java.util.concurrent.Callable;
 
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
+import picocli.CommandLine.Spec;
 
 /**
  * The {@code regl} command line (§14 of the document spec):
@@ -32,6 +34,9 @@ import picocli.CommandLine.Parameters;
         }
 )
 public final class Main implements Callable<Integer> {
+
+    @Spec
+    private CommandSpec spec;
 
     /** Two bare arguments are the common case, so they are the default command. */
     @Parameters(index = "0", arity = "0..1", description = "The schema, as a path or an http(s) URL.")
@@ -62,8 +67,11 @@ public final class Main implements Callable<Integer> {
         if (schema != null && document != null) {
             return Regl.validate(schema, document, format, json, quiet, color(), System.out, System.err);
         }
-        CommandLine.usage(this, System.out);
-        return 0;
+        // Exit 2, never 0: an empty, unquoted variable in a pipeline must not read as "valid".
+        String missing = schema == null
+                ? "Missing the schema and the document."
+                : "Missing an argument: regl needs a schema and a document, but got only '" + schema + "'.";
+        throw new CommandLine.ParameterException(spec.commandLine(), missing);
     }
 
     private boolean color() {

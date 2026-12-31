@@ -1492,10 +1492,6 @@ load error.
 | 1 | The document is invalid: at least one error-level finding. |
 | 2 | Nothing was validated: a usage error, an unreadable schema or document, an undecodable document (§13), or an invalid schema (§12). |
 
-*(Note: in the current Java CLI, `Main.java` prints usage and exits `0` — not
-`2` — when `regl` is invoked with 0 or 1 positional arguments; invalid flags or
-missing arguments on the `validate` and `schema` subcommands exit `2`.)*
-
 The distinction is for pipelines: 1 means "the document is wrong", 2 means
 "regl could not do the job" — a CI step that regl itself failed to run should
 not look like a red test.
