@@ -260,7 +260,9 @@ export function registerBuiltIns() {
         (v, p) => {
             if (typeof v !== 'number') return true;
             const step = p ?? 1;
-            return step <= 0 || Math.abs(v % step) <= 0.000001;
+            // Rounding can leave the remainder just under the step instead of near 0, as for 0.3 and 0.1
+            const rest = Math.abs(v % step);
+            return step <= 0 || Math.min(rest, step - rest) <= 0.000001;
         },
         (f, v, p) => `Value must be a multiple of ${p ?? 1}.`
     );

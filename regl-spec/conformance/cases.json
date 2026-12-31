@@ -703,6 +703,30 @@
       "expected": false
     },
     {
+      "rule": "multipleOf",
+      "value": 0.1,
+      "input": 0.3,
+      "expected": true
+    },
+    {
+      "rule": "multipleOf",
+      "value": 0.01,
+      "input": 19.99,
+      "expected": true
+    },
+    {
+      "rule": "multipleOf",
+      "value": 0.1,
+      "input": -0.3,
+      "expected": true
+    },
+    {
+      "rule": "multipleOf",
+      "value": 0.1,
+      "input": 0.35,
+      "expected": false
+    },
+    {
       "rule": "precision",
       "value": 2,
       "input": 1.25,

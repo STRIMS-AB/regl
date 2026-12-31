@@ -424,7 +424,9 @@ public final class RuleEvaluators {
                         return true;
                     }
                     double step = p == null ? 1 : p.doubleValue();
-                    return step <= 0 || Math.abs(n.doubleValue() % step) <= 0.000001;
+                    // Rounding can leave the remainder just under the step instead of near 0, as for 0.3 and 0.1
+                    double rest = Math.abs(n.doubleValue() % step);
+                    return step <= 0 || Math.min(rest, step - rest) <= 0.000001;
                 },
                 (field, value, p) -> "Value must be a multiple of " + (p == null ? 1 : p.doubleValue()) + ".");
         reg("precision", "Decimal Precision", "Restricts the maximum number of decimal places to {value}.", Integer.class, TargetType.NUMBER,
