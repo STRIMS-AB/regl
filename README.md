@@ -190,6 +190,10 @@ A pattern has at most 1,000 characters and 1,024 steps: a character or a class i
 
 In the **ISO date-time form**, `YYYY-MM-DDTHH:mm:ssZ`, a value may carry a fraction of a second after its seconds, one to nine digits: `2026-11-30T09:15:00.250Z`. `Z` stays a literal, so a value with an offset is not in this form. No other pattern takes a fraction: an `HH:mm:ss` time and a `YYYY-MM-DD` date are written exactly so. `formatDate` reads such a value as well, and writes its result to the second.
 
+### Dates and times
+
+`isoDate`, `isoTime`, `isoDateTime`, `after`, `before` and the types `DATE`, `TIME` and `DATETIME` read only the ISO forms, and only days and times that exist: `2026-02-30`, `25:99:99` and `June 1, 2026` are refused. `after` and `before` also read a Unix timestamp, and take a date-time without an offset to be in UTC.
+
 ---
 
 ## Built-in Transformations Catalog

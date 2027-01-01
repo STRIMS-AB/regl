@@ -1,37 +1,11 @@
 import { RuleEvaluators, ParameterType, TargetType, matchesTargetType, describeType } from './index';
 import { Regex } from './regex';
-import { MAX_DATE_FORMAT_LENGTH } from './dateFormat';
+import { isIsoDate, isIsoDateTime, isIsoTime, matchesDateFormat, toEpochMillis } from './temporal';
 
 const EMAIL_PATTERN = Regex.of('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
 const UUID_PATTERN = Regex.of('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 const LANG_TAG_PATTERN = Regex.of('^[a-zA-Z]{2,3}(-[a-zA-Z]{3}(-[a-zA-Z]{3}){0,2})?(-[a-zA-Z]{4})?(-[a-zA-Z]{2}|-[0-9]{3})?'
     + '(-([a-zA-Z0-9]{5,8}|[0-9][a-zA-Z0-9]{3}))*(-x(-[a-zA-Z0-9]{1,8})+)?$');
-
-/**
- * The ISO date-time form: the token pattern of an ISO-8601 date-time in UTC. A value in it
- * may carry a fraction of a second after its seconds, one to nine digits; `Z` is a literal.
- */
-const ISO_DATETIME_FORM = 'YYYY-MM-DDTHH:mm:ssZ';
-const ISO_DATETIME_FORM_VALUE = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?Z$/;
-
-/**
- * Whether a value is written in the ISO date-time form, as the Java engine's
- * `TemporalFormats.parse` reads it: the fields within their ranges, and nothing after
- * 24:00:00, the end of a day.
- */
-function inIsoDateTimeForm(v: string): boolean {
-    const m = ISO_DATETIME_FORM_VALUE.exec(v);
-    if (!m) return false;
-    const [month, day, hour, minute, second] = m.slice(1, 6).map(Number);
-    if (month < 1 || month > 12 || day < 1 || day > 31 || minute > 59 || second > 59) return false;
-    return hour < 24 || (hour === 24 && minute === 0 && second === 0 && !/[1-9]/.test(m[6] ?? ''));
-}
-
-/** How a date format is written as a pattern: its tokens are digits, the rest stands for itself. */
-function dateFormatPattern(format: string): RegExp {
-    return new RegExp('^' + format.replace(/YYYY|MM|DD|HH|mm|ss|[\\^$.*+?()[\]{}|/-]/g, part =>
-        part === 'YYYY' ? '\\d{4}' : part.length === 2 ? '\\d{2}' : '\\' + part) + '$');
-}
 
 function reg<P>(code: string, name: string, desc: string, type: ParameterType | null, targetType: TargetType, test: (v: any, p?: P) => boolean, msg: (f: string, v: any, p?: P) => string) {
     RuleEvaluators.registerBuiltIn({
@@ -166,27 +140,19 @@ export function registerBuiltIns() {
         (f) => `Field '${f}' is declared as human-readable text.`
     );
     reg<string>('dateFormat', 'Date Format', 'Requires date/time string to match format pattern: {value}.', ParameterType.STRING, TargetType.STRING,
-        (v, p) => {
-            if (typeof v !== 'string' || !p) return true;
-            if (p.length > MAX_DATE_FORMAT_LENGTH) return false;
-            if (p === 'YYYY-MM-DD') return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
-            if (p === 'HH:mm:ss') return /^\d{2}:\d{2}:\d{2}$/.test(v);
-            if (p === ISO_DATETIME_FORM) return inIsoDateTimeForm(v);
-            if (p === 'iso' || p === 'iso8601') return !isNaN(Date.parse(v));
-            return dateFormatPattern(p).test(v);
-        },
+        (v, p) => typeof v !== 'string' || !p || matchesDateFormat(p, v),
         (f, v, p) => `Value '${v}' does not match date format '${p}'.`
     );
     regFlag('isoDate', 'ISO Date', 'Requires a valid ISO-8601 calendar date (YYYY-MM-DD).', TargetType.STRING,
-        (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)),
+        isIsoDate,
         () => `Value must be a valid ISO-8601 date (YYYY-MM-DD).`
     );
     regFlag('isoDateTime', 'ISO Date-Time', 'Requires a valid ISO-8601 date-time timestamp.', TargetType.STRING,
-        (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(v) && !isNaN(Date.parse(v)),
+        isIsoDateTime,
         () => `Value must be a valid ISO-8601 date-time timestamp.`
     );
     regFlag('isoTime', 'ISO Time', 'Requires a valid ISO-8601 time (HH:mm:ss).', TargetType.STRING,
-        (v) => typeof v === 'string' && /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(v),
+        isIsoTime,
         () => `Value must be a valid ISO-8601 time (HH:mm:ss).`
     );
     // TargetType.ANY, so it is also the one rule that can accept a null: the type
@@ -203,23 +169,11 @@ export function registerBuiltIns() {
         (f, v, p) => `Value '${v}' is not in allowed values: ${p}`
     );
     reg<string>('after', 'After Date', 'Requires date/time to be chronologically after {value}.', ParameterType.STRING, TargetType.STRING,
-        (v, p) => {
-            if (!v || !p) return true;
-            const parseMillis = (val: any) => typeof val === 'number' ? (val < 100000000000 ? val * 1000 : val) : Date.parse(val);
-            const mA = parseMillis(v);
-            const mB = parseMillis(p);
-            return !isNaN(mA) && !isNaN(mB) && mA > mB;
-        },
+        (v, p) => p === undefined || toEpochMillis(v) > toEpochMillis(p),
         (f, v, p) => `Value '${v}' must be chronologically after '${p}'.`
     );
     reg<string>('before', 'Before Date', 'Requires date/time to be chronologically before {value}.', ParameterType.STRING, TargetType.STRING,
-        (v, p) => {
-            if (!v || !p) return true;
-            const parseMillis = (val: any) => typeof val === 'number' ? (val < 100000000000 ? val * 1000 : val) : Date.parse(val);
-            const mA = parseMillis(v);
-            const mB = parseMillis(p);
-            return !isNaN(mA) && !isNaN(mB) && mA < mB;
-        },
+        (v, p) => p === undefined || toEpochMillis(v) < toEpochMillis(p),
         (f, v, p) => `Value '${v}' must be chronologically before '${p}'.`
     );
 

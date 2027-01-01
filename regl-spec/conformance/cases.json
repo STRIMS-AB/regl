@@ -1916,6 +1916,305 @@
       "value": "2026-01-01",
       "input": "2026-01-02",
       "expected": false
+    },
+    {
+      "rule": "isoDate",
+      "input": "2026-02-30",
+      "expected": false,
+      "note": "a day the calendar does not have"
+    },
+    {
+      "rule": "isoDate",
+      "input": "2026-02-29",
+      "expected": false,
+      "note": "2026 is not a leap year"
+    },
+    {
+      "rule": "isoDate",
+      "input": "2024-02-29",
+      "expected": true,
+      "note": "2024 is one"
+    },
+    {
+      "rule": "isoDate",
+      "input": "1900-02-29",
+      "expected": false,
+      "note": "a century is one only every 400 years"
+    },
+    {
+      "rule": "isoDate",
+      "input": "2000-02-29",
+      "expected": true
+    },
+    {
+      "rule": "isoDate",
+      "input": "2026-04-31",
+      "expected": false
+    },
+    {
+      "rule": "isoDate",
+      "input": "2026-13-01",
+      "expected": false
+    },
+    {
+      "rule": "isoDate",
+      "input": "2026-00-10",
+      "expected": false
+    },
+    {
+      "rule": "isoDate",
+      "input": "2026-01-00",
+      "expected": false
+    },
+    {
+      "rule": "isoTime",
+      "input": "25:99:99",
+      "expected": false,
+      "note": "a time the clock does not have"
+    },
+    {
+      "rule": "isoTime",
+      "input": "24:00:00",
+      "expected": false
+    },
+    {
+      "rule": "isoTime",
+      "input": "23:60:00",
+      "expected": false
+    },
+    {
+      "rule": "isoTime",
+      "input": "23:59:60",
+      "expected": false
+    },
+    {
+      "rule": "isoTime",
+      "input": "23:59:59",
+      "expected": true
+    },
+    {
+      "rule": "isoTime",
+      "input": "14:30",
+      "expected": true
+    },
+    {
+      "rule": "isoTime",
+      "input": "14:30:00.123456789",
+      "expected": true
+    },
+    {
+      "rule": "isoTime",
+      "input": "14:30:00.1234567890",
+      "expected": false,
+      "note": "a fraction has at most nine digits"
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-02-30T08:30:00Z",
+      "expected": false,
+      "note": "a day the calendar does not have"
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T25:00:00Z",
+      "expected": false
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T08:60:00Z",
+      "expected": false
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T24:00:00Z",
+      "expected": true,
+      "note": "the end of a day"
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T24:00:01Z",
+      "expected": false
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T08:30",
+      "expected": true
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T08:30:00.250+01:00",
+      "expected": true
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T08:30:00+19:00",
+      "expected": false,
+      "note": "an offset is at most 18 hours"
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02 08:30:00",
+      "expected": false,
+      "note": "a T stands before the time"
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02T08:30:00 CET",
+      "expected": false
+    },
+    {
+      "rule": "isoDateTime",
+      "input": "2026-10-02",
+      "expected": false
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01",
+      "input": "June 1, 2026",
+      "expected": false,
+      "note": "not an ISO date: neither after nor before"
+    },
+    {
+      "rule": "after",
+      "value": "January 1, 2026",
+      "input": "2026-06-01",
+      "expected": false
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01",
+      "input": "2026-02-30",
+      "expected": false,
+      "note": "a day the calendar does not have"
+    },
+    {
+      "rule": "after",
+      "value": "2025-01-01",
+      "input": "2026-01-01T25:00:00Z",
+      "expected": false
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01",
+      "input": "",
+      "expected": false
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01T00:30:00Z",
+      "input": "2026-01-01T00:30:00",
+      "expected": false,
+      "note": "without an offset it is in UTC"
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01T00:30:00Z",
+      "input": "2026-01-01T00:30:00.001",
+      "expected": true
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01T01:00:00Z",
+      "input": "2026-01-01T00:30:00-01:00",
+      "expected": true
+    },
+    {
+      "rule": "after",
+      "value": "2026-01-01",
+      "input": "1767225601",
+      "expected": true,
+      "note": "a Unix timestamp, in seconds"
+    },
+    {
+      "rule": "before",
+      "value": "2027-01-01",
+      "input": "June 1, 2026",
+      "expected": false
+    },
+    {
+      "rule": "before",
+      "value": "2027-01-01",
+      "input": "2026-02-30",
+      "expected": false
+    },
+    {
+      "rule": "before",
+      "value": "2026-01-01T00:30:00Z",
+      "input": "2026-01-01T00:30:00",
+      "expected": false
+    },
+    {
+      "rule": "before",
+      "value": "2026-01-01T00:30:00Z",
+      "input": "2026-01-01T00:29:59.999",
+      "expected": true
+    },
+    {
+      "rule": "before",
+      "value": "2026-01-01",
+      "input": "2026-01-01T00:30:00+01:00",
+      "expected": true
+    },
+    {
+      "rule": "dateFormat",
+      "value": "HH:mm:ss",
+      "input": "25:99:99",
+      "expected": false,
+      "note": "a time the clock does not have"
+    },
+    {
+      "rule": "dateFormat",
+      "value": "HH:mm:ss",
+      "input": "24:00:00",
+      "expected": true
+    },
+    {
+      "rule": "dateFormat",
+      "value": "HH:mm:ss",
+      "input": "24:00:01",
+      "expected": false
+    },
+    {
+      "rule": "dateFormat",
+      "value": "HH:mm",
+      "input": "24:60",
+      "expected": false
+    },
+    {
+      "rule": "dateFormat",
+      "value": "YYYY-MM-DD",
+      "input": "2026-13-01",
+      "expected": false
+    },
+    {
+      "rule": "dateFormat",
+      "value": "DD.MM.YYYY",
+      "input": "32.12.2026",
+      "expected": false
+    },
+    {
+      "rule": "dateFormat",
+      "value": "iso",
+      "input": "2026-10-02",
+      "expected": true
+    },
+    {
+      "rule": "dateFormat",
+      "value": "iso",
+      "input": "14:30:00",
+      "expected": true
+    },
+    {
+      "rule": "dateFormat",
+      "value": "iso",
+      "input": "2026-02-30",
+      "expected": false
+    },
+    {
+      "rule": "dateFormat",
+      "value": "iso",
+      "input": "June 1, 2026",
+      "expected": false
     }
   ],
   "refused": [
@@ -2160,6 +2459,71 @@
       "type": "NUMBER",
       "input": null,
       "expected": false
+    },
+    {
+      "type": "DATE",
+      "input": "2026-10-02",
+      "expected": true
+    },
+    {
+      "type": "DATE",
+      "input": "2026-02-30",
+      "expected": false,
+      "note": "a day the calendar does not have"
+    },
+    {
+      "type": "DATE",
+      "input": "2026-10-02T08:30:00Z",
+      "expected": false
+    },
+    {
+      "type": "TIME",
+      "input": "14:30:00",
+      "expected": true
+    },
+    {
+      "type": "TIME",
+      "input": "25:99:99",
+      "expected": false,
+      "note": "a time the clock does not have"
+    },
+    {
+      "type": "TIME",
+      "input": "24:00:00",
+      "expected": false
+    },
+    {
+      "type": "DATETIME",
+      "input": "2026-10-02T08:30:00Z",
+      "expected": true
+    },
+    {
+      "type": "DATETIME",
+      "input": "2026-02-30T08:30:00Z",
+      "expected": false
+    },
+    {
+      "type": "DATETIME",
+      "input": "2026-10-02T25:99:99Z",
+      "expected": false
+    },
+    {
+      "type": "DATETIME",
+      "input": "June 1, 2026",
+      "expected": false,
+      "note": "only the ISO form"
+    },
+    {
+      "type": "DATETIME",
+      "input": "2026-10-02",
+      "expected": false,
+      "note": "a date has no time"
+    },
+    {
+      "type": "DATETIME",
+      "input": 1767225600,
+      "expected": true,
+      "note": "a Unix timestamp"
     }
   ]
 }

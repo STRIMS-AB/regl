@@ -1,4 +1,5 @@
 import { registerBuiltIns } from './builtins';
+import { isIsoDate, isIsoDateTime, isIsoTime } from './temporal';
 
 export * from './regex';
 export * from './schema';
@@ -63,9 +64,9 @@ export function matchesTargetType(targetType: TargetType, value: any): boolean {
         case TargetType.INTEGER: return typeof value === 'number' && Number.isInteger(value);
         case TargetType.BOOLEAN: return typeof value === 'boolean';
         case TargetType.LIST: return Array.isArray(value);
-        case TargetType.DATE: return value instanceof Date || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value)));
-        case TargetType.DATETIME: return value instanceof Date || (typeof value === 'string' && !isNaN(Date.parse(value))) || (typeof value === 'number' && Number.isInteger(value));
-        case TargetType.TIME: return typeof value === 'string' && /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value);
+        case TargetType.DATE: return value instanceof Date || (typeof value === 'string' && isIsoDate(value));
+        case TargetType.DATETIME: return value instanceof Date || (typeof value === 'string' && isIsoDateTime(value)) || (typeof value === 'number' && Number.isInteger(value));
+        case TargetType.TIME: return typeof value === 'string' && isIsoTime(value);
         default: return true;
     }
 }
