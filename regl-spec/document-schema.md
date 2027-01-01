@@ -1746,7 +1746,7 @@ document model can express exactly) or `"error": true` for a text that must fail
 to decode. It covers, at minimum:
 
 - [x] JSON: object, list, scalar root, nested trees, string escapes, `null`
-- [x] JSON: malformed text rejected
+- [x] JSON: malformed text, and text after the root value, rejected
 - [x] `.properties`: a flat key, dotted keys expanding, an escaped dot staying
       one key, comments, line continuations, `\uXXXX` escapes, duplicate keys
       last-wins

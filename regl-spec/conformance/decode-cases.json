@@ -38,6 +38,18 @@
       "error": true
     },
     {
+      "name": "json text after the value is a decode error, not ignored",
+      "format": "json",
+      "text": "{\"day\":\"2026-01-02\",\"n\":1}\ngarbage {\"n\":2}\n",
+      "error": true
+    },
+    {
+      "name": "json a second value is a decode error",
+      "format": "json",
+      "text": "{\"n\":1}\n{\"n\":2}\n",
+      "error": true
+    },
+    {
       "name": "properties flat key",
       "format": "properties",
       "text": "name=regl\n",

@@ -12,6 +12,7 @@ import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -23,10 +24,12 @@ final class YamlDocuments {
     private YamlDocuments() {
     }
 
-    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+    /** Text after the root value fails the decode (§13): Jackson would otherwise read the first value only. */
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper()
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     /** Schema decoding rejects a repeated object key (§12), which a permissive decoder would silently keep-last. */
-    private static final ObjectMapper STRICT_JSON_MAPPER = new ObjectMapper()
+    private static final ObjectMapper STRICT_JSON_MAPPER = JSON_MAPPER.copy()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
     /**

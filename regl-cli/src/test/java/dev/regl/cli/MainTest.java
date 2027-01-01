@@ -2,9 +2,16 @@ package dev.regl.cli;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import picocli.CommandLine;
 
@@ -46,5 +53,29 @@ class MainTest {
     void help() {
         assertEquals(0, run("--help"));
         assertTrue(out.toString().startsWith("Usage: regl"), out.toString());
+    }
+
+    @Test
+    @DisplayName("2 for text after a JSON document or schema, naming its place")
+    void trailingText(@TempDir Path dir) throws IOException {
+        String schema = "{\"fields\":{\"n\":\"INTEGER\"}}";
+        String document = "{\"n\":1}";
+        Path goodSchema = Files.writeString(dir.resolve("schema.json"), schema);
+        Path goodDocument = Files.writeString(dir.resolve("document.json"), document);
+        Path badSchema = Files.writeString(dir.resolve("bad-schema.json"), schema + "\n" + schema);
+        Path badDocument = Files.writeString(dir.resolve("bad-document.json"), document + "\ngarbage");
+
+        ByteArrayOutputStream loadErrors = new ByteArrayOutputStream();
+        PrintStream errors = new PrintStream(loadErrors, true, StandardCharsets.UTF_8);
+        PrintStream ignored = new PrintStream(new ByteArrayOutputStream());
+
+        assertEquals(2, Regl.validate(goodSchema.toString(), badDocument.toString(),
+                null, false, false, false, ignored, errors));
+        assertTrue(loadErrors.toString(StandardCharsets.UTF_8).contains("line: 2"), loadErrors.toString());
+
+        loadErrors.reset();
+        assertEquals(2, Regl.validate(badSchema.toString(), goodDocument.toString(),
+                null, false, false, false, ignored, errors));
+        assertTrue(loadErrors.toString(StandardCharsets.UTF_8).contains("line: 2"), loadErrors.toString());
     }
 }
