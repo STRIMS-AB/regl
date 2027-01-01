@@ -158,6 +158,48 @@
       }
     },
     {
+      "name": "yaml 1.1 yes, no, on and off are booleans, y and n are text",
+      "format": "yaml",
+      "text": "a: yes\nb: No\nc: on\nd: OFF\ne: y\nf: n\ng: \"yes\"\nh: yEs\n",
+      "expected": { "a": true, "b": false, "c": true, "d": false, "e": "y", "f": "n", "g": "yes", "h": "yEs" }
+    },
+    {
+      "name": "yaml 1.1 a leading zero is octal, and text when it cannot be",
+      "format": "yaml",
+      "text": "a: 010\nb: -010\nc: 08\nd: 0o10\ne: \"010\"\nf: 0x1F\ng: 0b101\n",
+      "expected": { "a": 8, "b": -8, "c": "08", "d": "0o10", "e": "010", "f": 31, "g": 5 }
+    },
+    {
+      "name": "yaml 1.1 an underscore separates digits",
+      "format": "yaml",
+      "text": "a: 1_000\nb: 1_000.5\nc: _1\nd: \"1_000\"\n",
+      "expected": { "a": 1000, "b": 1000.5, "c": "_1", "d": "1_000" }
+    },
+    {
+      "name": "yaml 1.1 digits with colons are a base-60 number, unless they start with a zero",
+      "format": "yaml",
+      "text": "a: 12:30\nb: 12:30:45\nc: 12:30.5\nd: 08:30\ne: 00:30\nf: 12:60\ng: \"12:30\"\nh: 01:30\n",
+      "expected": { "a": 750, "b": 45045, "c": 750.5, "d": "08:30", "e": "00:30", "f": "12:60", "g": "12:30", "h": "01:30" }
+    },
+    {
+      "name": "yaml an exponent makes a number, with or without a dot and a sign",
+      "format": "yaml",
+      "text": "a: 1e3\nb: 1.5e3\nc: 1.5E-3\nd: -1e+3\n",
+      "expected": { "a": 1000, "b": 1500, "c": 0.0015, "d": -1000 }
+    },
+    {
+      "name": "yaml 1.1 typed scalars in a list and as a key",
+      "format": "yaml",
+      "text": "list: [yes, 010, 1_000, 12:30, 2026-01-02]\nyes: a\n010: b\n12:30: c\n",
+      "expected": { "list": [true, 8, 1000, 750, "2026-01-02"], "true": "a", "8": "b", "750": "c" }
+    },
+    {
+      "name": "yaml a repeated key in a document keeps its last value",
+      "format": "yaml",
+      "text": "a: 1\na: 2\n",
+      "expected": { "a": 2 }
+    },
+    {
       "name": "yaml anchors and aliases",
       "format": "yaml",
       "text": "base: &base\n  port: 8080\nprod:\n  <<: *base\n  host: prod.example.com\n",

@@ -1415,7 +1415,23 @@ document model of §2 — a tree of objects, lists, strings, numbers, booleans, 
 | :--- | :--- | :--- |
 | JSON | core (zero-dep) | Standard JSON. Numbers decode as IEEE-754 doubles; the root may be any kind. |
 | `.properties` | core (zero-dep) | Flat strings; dotted keys expand (below). |
-| YAML | CLI layer (real parser) | Full YAML, not a subset — block and flow styles, anchors and aliases. |
+| YAML | CLI layer (real parser) | YAML 1.1. Full YAML, not a subset — block and flow styles, anchors and aliases. |
+
+**YAML is YAML 1.1**, in documents and in schema files, and in every engine. An
+unquoted scalar has the type that version gives it, which YAML 1.2 would often
+read differently:
+
+| Written | Decodes to |
+| :--- | :--- |
+| `yes`, `no`, `on`, `off` (also `Yes`, `YES`, …) | a boolean; `y` and `n` are text |
+| `010` | the octal number 8; `08` and `0o10` are text |
+| `1_000` | the number 1000 |
+| `12:30` | the base-60 number 750; `08:30`, which starts with a zero, is text |
+| `1e3`, `1.5e3` | the numbers 1000 and 1500 |
+| `2026-01-02` | the text `2026-01-02` (below) |
+
+Quote a value that is meant as text: `"yes"`, `"010"`, `"12:30"`. `%YAML 1.2` at
+the top of a file does not change these rules.
 
 **YAML dates are text.** YAML 1.1 gives an unquoted `2026-01-02` a timestamp type,
 which §2 does not have. It decodes to the string that was written, exactly like
@@ -1752,6 +1768,9 @@ to decode. It covers, at minimum:
       last-wins
 - [x] `.properties`: an invalid path key and a leaf-vs-object conflict rejected
 - [x] YAML: block and flow styles, anchors and aliases, typed scalars
+- [x] YAML: the YAML 1.1 scalars — `yes`, `010`, `1_000`, `12:30`, `1e3` — as
+      values, in a list, and as keys
+- [x] YAML: a repeated key in a document keeps its last value
 - [x] YAML: unquoted dates and timestamps decoded as the text written
 - [x] YAML: malformed text, several documents, and an empty stream rejected
 - [x] every decoded tree matches `Schema`'s expectations — a decode fixture's
