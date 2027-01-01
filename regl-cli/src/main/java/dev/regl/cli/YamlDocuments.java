@@ -5,7 +5,11 @@ import java.util.List;
 
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.AbstractConstruct;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.nodes.Node;
+import org.yaml.snakeyaml.nodes.ScalarNode;
+import org.yaml.snakeyaml.nodes.Tag;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,8 +29,24 @@ final class YamlDocuments {
     private static final ObjectMapper STRICT_JSON_MAPPER = new ObjectMapper()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
+    /**
+     * YAML 1.1 reads an unquoted {@code 2026-01-02} as a timestamp, a kind the
+     * document model does not have (§2): it stays the text that was written.
+     */
+    private static final class DocumentConstructor extends SafeConstructor {
+        DocumentConstructor(LoaderOptions options) {
+            super(options);
+            yamlConstructors.put(Tag.TIMESTAMP, new AbstractConstruct() {
+                @Override
+                public Object construct(Node node) {
+                    return ((ScalarNode) node).getValue();
+                }
+            });
+        }
+    }
+
     static Object decode(String text) {
-        Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+        Yaml yaml = new Yaml(new DocumentConstructor(new LoaderOptions()));
         List<Object> documents = new ArrayList<>();
         try {
             for (Object document : yaml.loadAll(text)) {
@@ -75,7 +95,7 @@ final class YamlDocuments {
     private static Object decodeStrictYaml(String text) {
         LoaderOptions options = new LoaderOptions();
         options.setAllowDuplicateKeys(false);
-        Yaml yaml = new Yaml(new SafeConstructor(options));
+        Yaml yaml = new Yaml(new DocumentConstructor(options));
         List<Object> documents = new ArrayList<>();
         try {
             for (Object document : yaml.loadAll(text)) {

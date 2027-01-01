@@ -1417,6 +1417,11 @@ document model of §2 — a tree of objects, lists, strings, numbers, booleans, 
 | `.properties` | core (zero-dep) | Flat strings; dotted keys expand (below). |
 | YAML | CLI layer (real parser) | Full YAML, not a subset — block and flow styles, anchors and aliases. |
 
+**YAML dates are text.** YAML 1.1 gives an unquoted `2026-01-02` a timestamp type,
+which §2 does not have. It decodes to the string that was written, exactly like
+`"2026-01-02"`, so `isoDate` and the type `DATE` accept both spellings. The same
+holds for an unquoted date-time, for a mapping key, and in a schema file.
+
 ### Format detection
 
 1. `--format json|yaml|properties` wins.
@@ -1747,6 +1752,7 @@ to decode. It covers, at minimum:
       last-wins
 - [x] `.properties`: an invalid path key and a leaf-vs-object conflict rejected
 - [x] YAML: block and flow styles, anchors and aliases, typed scalars
+- [x] YAML: unquoted dates and timestamps decoded as the text written
 - [x] YAML: malformed text, several documents, and an empty stream rejected
 - [x] every decoded tree matches `Schema`'s expectations — a decode fixture's
       `expected` is usable directly as a `doc` in `document-cases.json`

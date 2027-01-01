@@ -92,7 +92,7 @@ overrides detection, otherwise the file extension, otherwise the URL's
 | Format | Notes |
 | :--- | :--- |
 | JSON | Standard; the root may be any kind. |
-| YAML | YAML 1.1 (via SnakeYAML) — block and flow styles, anchors and aliases. A stream must hold exactly one document. |
+| YAML | YAML 1.1 (via SnakeYAML) — block and flow styles, anchors and aliases. An unquoted date (`2026-01-02`) is the text that was written. A stream must hold exactly one document. |
 | `.properties` | Dotted keys expand to nested objects (`server.port=8080` becomes `{server: {port: "8080"}}`), so a schema's paths address them directly. Every value is a string — no coercion (§8), so only `STRING` rules can pass. |
 
 Nothing is ever coerced: a value whose kind contradicts the field's declared

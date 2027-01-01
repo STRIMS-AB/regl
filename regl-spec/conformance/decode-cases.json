@@ -134,6 +134,18 @@
       "expected": { "i": 42, "f": 1.5, "b": true, "n": null, "t": null, "s": "8080" }
     },
     {
+      "name": "yaml unquoted dates and timestamps stay the text that was written",
+      "format": "yaml",
+      "text": "day: 2026-01-02\nat: 2026-01-02T10:30:00Z\nspaced: 2026-01-02 10:30:00\ndays: [2026-01-02, \"2026-01-03\"]\n2026-01-04: key\n",
+      "expected": {
+        "day": "2026-01-02",
+        "at": "2026-01-02T10:30:00Z",
+        "spaced": "2026-01-02 10:30:00",
+        "days": ["2026-01-02", "2026-01-03"],
+        "2026-01-04": "key"
+      }
+    },
+    {
       "name": "yaml anchors and aliases",
       "format": "yaml",
       "text": "base: &base\n  port: 8080\nprod:\n  <<: *base\n  host: prod.example.com\n",

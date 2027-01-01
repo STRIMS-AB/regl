@@ -69,6 +69,20 @@ class SchemaFileTest {
     }
 
     @Test
+    @DisplayName("an unquoted YAML date passes isoDate and the type DATE, and an impossible one does not")
+    void unquotedDates() {
+        SchemaFile.LoadedSchema schema = SchemaFile.fromTree(YamlDocuments.decodeSchema(Format.YAML, """
+                fields:
+                  day: { type: STRING, rules: [isoDate, { after: 2026-01-01 }] }
+                  due: DATE
+                """));
+        assertTrue(schema.schema().validate(
+                YamlDocuments.decode(Format.YAML, "day: 2026-01-02\ndue: 2026-01-02\n")).isValid());
+        assertEquals(3, schema.schema().validate(
+                YamlDocuments.decode(Format.YAML, "day: 2026-02-30\ndue: 2026-02-30\n")).errors().size());
+    }
+
+    @Test
     @DisplayName("JSON and YAML spellings of one schema load to the same schema")
     void formatsAgree() {
         SchemaFile.LoadedSchema fromJson = SchemaFile.fromTree(json(JSON_SCHEMA));
