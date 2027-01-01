@@ -1,6 +1,8 @@
 import { RuleEvaluators, ParameterType, TargetType, matchesTargetType, describeType } from './index';
 import { Regex } from './regex';
-import { isIsoDate, isIsoDateTime, isIsoTime, matchesDateFormat, toEpochMillis } from './temporal';
+import { isIsoDate, isIsoDateTime, isIsoTime, matchesDateFormat, toEpochMillis, trim } from './temporal';
+import { allDistinct } from './unique';
+import { isHttpUrl } from './url';
 
 const EMAIL_PATTERN = Regex.of('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
 const UUID_PATTERN = Regex.of('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
@@ -103,12 +105,7 @@ export function registerBuiltIns() {
         () => `Value is not a valid email address.`
     );
     regFlag('url', 'URL', 'Requires a valid HTTP or HTTPS URL.', TargetType.STRING,
-        (v) => {
-            try {
-                const u = new URL(String(v));
-                return u.protocol === 'http:' || u.protocol === 'https:';
-            } catch { return false; }
-        },
+        isHttpUrl,
         () => `Value must be a valid HTTP or HTTPS URL.`
     );
     regFlag('uuid', 'UUID', 'Requires a valid UUID format.', TargetType.STRING,
@@ -128,11 +125,11 @@ export function registerBuiltIns() {
         () => `Value must be all uppercase.`
     );
     regFlag('trimmed', 'Trimmed', 'Requires no leading or trailing whitespace.', TargetType.STRING,
-        (v) => String(v) === String(v).trim(),
+        (v) => v === trim(v),
         () => `Value must not have leading or trailing whitespace.`
     );
     regFlag('notEmpty', 'Not Empty', 'Requires text to contain at least one non-whitespace character.', TargetType.STRING,
-        (v) => String(v).trim().length > 0,
+        (v) => trim(v).length > 0,
         () => `Value cannot be blank or empty.`
     );
     regFlag('text', 'Human-Readable Text', 'Marks a field as human-readable text.', TargetType.STRING,
@@ -250,10 +247,7 @@ export function registerBuiltIns() {
         }
     );
     regFlag('unique', 'Unique Items', 'Requires all items in the list to be distinct.', TargetType.LIST,
-        (v) => {
-            if (!Array.isArray(v)) return true;
-            return new Set(v).size === v.length;
-        },
+        allDistinct,
         (f) => `All elements in list '${f}' must be unique.`
     );
 

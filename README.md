@@ -194,6 +194,10 @@ In the **ISO date-time form**, `YYYY-MM-DDTHH:mm:ssZ`, a value may carry a fract
 
 `isoDate`, `isoTime`, `isoDateTime`, `after`, `before` and the types `DATE`, `TIME` and `DATETIME` read only the ISO forms, and only days and times that exist: `2026-02-30`, `25:99:99` and `June 1, 2026` are refused. `after` and `before` also read a Unix timestamp, and take a date-time without an offset to be in UTC.
 
+### Blanks, URLs and duplicates
+
+What `trimmed` and `notEmpty` take for a blank, `url` for a URL and `unique` for a duplicate is defined in [`regl-spec/README.md`](regl-spec/README.md#blanks-urls-and-duplicates), and is the same in both engines. In short: a blank is a space, a tab, a line break or another control character up to U+0020; a URL has a host and no spaces or braces; two objects with the same content are duplicates, as are `1` and `1.0`.
+
 ---
 
 ## Built-in Transformations Catalog

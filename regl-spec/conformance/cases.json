@@ -349,6 +349,296 @@
       "expected": false
     },
     {
+      "rule": "url",
+      "input": "HTTPS://Example.com",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://user:pw@a.com:8080/x;y=1,2/(z)?q=a/b?c#top",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com?q=1",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com#x",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "http://localhost:3000",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "http://a_b.com/",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com:/",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com:65535",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://127.0.0.1/",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://[::1]:8080/",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://[2001:db8::ff00:42:8329]",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://[1:2:3:4:5:6:7:8]/",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://[::ffff:192.0.2.1]/",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/%7Bid%7D",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/?id[]=1",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "https://exämple.com/ü/😀?ü#ü",
+      "expected": true
+    },
+    {
+      "rule": "url",
+      "input": "",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https:a.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https:/a.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https:///path",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://?q",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://:80",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://user@",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "//a.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/{id}",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/a b",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a b.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": " https://a.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com ",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com\n",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/a\u00a0b",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/\u2028",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/\u0085",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https:\\\\a.com\\x",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/a|b",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/\"x\"",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/<x>",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/a^b`",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/100%",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/%zz",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a%20b.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a,b.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a@b@c.com",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/[x]",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com/#a#b",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com:65536",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://a.com:8a",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[::1",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[1:2:3]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[1::2::3]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[1:2:3:4:5:6:7:8:9]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[1:2:3:4:5:6:7:8::]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[12345::]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[::256.0.0.1]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://[fe80::1%25en0]/",
+      "expected": false
+    },
+    {
+      "rule": "url",
+      "input": "https://::1/",
+      "expected": false
+    },
+    {
       "rule": "uuid",
       "input": "123e4567-e89b-12d3-a456-426614174000\n",
       "expected": false
@@ -515,6 +805,56 @@
       "expected": false
     },
     {
+      "rule": "trimmed",
+      "input": "",
+      "expected": true
+    },
+    {
+      "rule": "trimmed",
+      "input": "a b",
+      "expected": true
+    },
+    {
+      "rule": "trimmed",
+      "input": "hello ",
+      "expected": false
+    },
+    {
+      "rule": "trimmed",
+      "input": "\thello",
+      "expected": false
+    },
+    {
+      "rule": "trimmed",
+      "input": "hello\n",
+      "expected": false
+    },
+    {
+      "rule": "trimmed",
+      "input": "\u0001hello",
+      "expected": false
+    },
+    {
+      "rule": "trimmed",
+      "input": "\u00a0hello\u00a0",
+      "expected": true
+    },
+    {
+      "rule": "trimmed",
+      "input": "\u2003hello",
+      "expected": true
+    },
+    {
+      "rule": "trimmed",
+      "input": "\ufeffhello",
+      "expected": true
+    },
+    {
+      "rule": "trimmed",
+      "input": "\u0085hello",
+      "expected": true
+    },
+    {
       "rule": "notEmpty",
       "input": "a",
       "expected": true
@@ -528,6 +868,31 @@
       "rule": "notEmpty",
       "input": "",
       "expected": false
+    },
+    {
+      "rule": "notEmpty",
+      "input": "\t\r\n\u000b\f ",
+      "expected": false
+    },
+    {
+      "rule": "notEmpty",
+      "input": "\u0000\u001f",
+      "expected": false
+    },
+    {
+      "rule": "notEmpty",
+      "input": "\u00a0",
+      "expected": true
+    },
+    {
+      "rule": "notEmpty",
+      "input": "\u2003\u3000",
+      "expected": true
+    },
+    {
+      "rule": "notEmpty",
+      "input": "\ufeff",
+      "expected": true
     },
     {
       "rule": "text",
@@ -851,6 +1216,141 @@
         1
       ],
       "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": ["a", "b"],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": ["a", "a"],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": ["a", "A"],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": 1, "b": 2}, {"a": 1, "b": 2}],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": 1, "b": 2}, {"b": 2, "a": 1}],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": 1}, {"a": 2}],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": 1}, {"b": 1}],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": null}, {}],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [[1, 2], [1, 2]],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [[1, 2], [2, 1]],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [[], {}],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [["a", "b"], ["a,b"]],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": [{"b": 1}]}, {"a": [{"b": 1}]}],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [1, 1.0],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [{"a": 1}, {"a": 1.0}],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [0, -0.0],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [100, 1e2],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [0.1, 0.10],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [1, 1.5],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [1, "1"],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [true, "true"],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [true, 1],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [false, 0, null, ""],
+      "expected": true
+    },
+    {
+      "rule": "unique",
+      "input": [null, null],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [true, true],
+      "expected": false
+    },
+    {
+      "rule": "unique",
+      "input": [null, "null"],
+      "expected": true
     },
     {
       "rule": "isTrue",

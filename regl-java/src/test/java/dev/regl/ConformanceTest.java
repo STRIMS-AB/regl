@@ -51,20 +51,6 @@ class ConformanceTest {
         return value;
     }
 
-    private static Object coerceValue(Object value) {
-        if (value instanceof List<?> list) {
-            List<Object> out = new ArrayList<>();
-            for (Object o : list) {
-                out.add(o instanceof Double d && d == Math.rint(d) ? (int) (double) d : o);
-            }
-            return out;
-        }
-        if (value instanceof Double d && d == Math.rint(d) && !d.isInfinite()) {
-            return (int) (double) d;
-        }
-        return value;
-    }
-
     /**
      * Target types are a shared concept too, so they are pinned in the same
      * fixture file. The rule cases cannot cover them: no rule targets
@@ -97,7 +83,7 @@ class ConformanceTest {
     @DisplayName("rule verdict matches the shared conformance fixture")
     void verdictMatchesFixture(String rule, Object input, Object value, boolean expected) {
         RuleEvaluator<?> evaluator = RuleEvaluators.require(rule);
-        boolean actual = RuleEvaluators.test(evaluator, coerceValue(input), coerceRuleValue(value));
+        boolean actual = RuleEvaluators.test(evaluator, input, coerceRuleValue(value));
         assertEquals(expected, actual,
                 "Rule '" + rule + "' with value " + value + " on input " + input);
     }

@@ -58,8 +58,8 @@ export function isIsoDateTime(value: string): boolean {
     return ISO_DATETIME.test(value) && !Number.isNaN(toEpochMillis(value));
 }
 
-/** Without the spaces and control characters around it, which is what Java's `trim` takes off. */
-function trim(text: string): string {
+/** Without the blanks around it: the characters up to U+0020, which is what Java's `trim` takes off. */
+export function trim(text: string): string {
     let start = 0;
     let end = text.length;
     while (start < end && text.charCodeAt(start) <= 32) start++;

@@ -52,6 +52,45 @@ predicate itself is what rejects the null. It is the only way a catalog rule can
 operate on presence — which is why the document spec has no `required()` flag
 that bypasses the catalog.
 
+## Blanks, URLs and duplicates
+
+Platforms answer these differently, so the answer is written here and not left to
+`trim`, a URL class or a set. `cases.json` has an example of each line.
+
+**A blank** (`trimmed`, `notEmpty`) is a character from U+0000 to U+0020: the
+space, the tab, the line breaks and the other control characters there. No other
+character is one: a non-breaking space (U+00A0), an em space or a byte order
+mark counts as text.
+
+**A URL** (`url`) is `http://` or `https://`, in any case, and then:
+
+1. optionally a user and an `@`;
+2. a host, which is never empty: a name or an IPv4 address without any of
+   ``! $ & ' ( ) * + , ; = : % @``, or an IPv6 address in `[ ]`, without a zone.
+   A name is not looked up, and numbers with dots are not checked as an address;
+3. optionally a `:` and a port, up to 65535; the port may be left out after the `:`;
+4. optionally a path that starts with `/`, a query after `?` and a fragment after `#`.
+
+Nothing is repaired or trimmed first. These stand nowhere in a URL: control
+characters, spaces of any kind, and ``" < > \ ^ ` { | }``. A `%` is followed by two
+hex digits. `[` and `]` stand only around an IPv6 address, in a query and in a
+fragment. Other letters and signs, such as `ü`, may be written as they are. So
+`https://a.com/{id}` and `https://a.com/a b` are refused, and
+`https://a.com/%7Bid%7D` is accepted.
+
+**A duplicate** (`unique`) is an item that equals an earlier one in the same list:
+
+- Values of two kinds are never equal: `1` is not `"1"`, and `null` equals only `null`.
+- Texts are equal when every character is, so `a` is not `A`.
+- Numbers are equal by value: `1`, `1.0` and `1e0` are one number.
+- Lists are equal when they have equal items in the same order.
+- Objects are equal when they have the same keys with equal values, in any order.
+  A key with `null` is not a missing key.
+
+Numbers are compared as the decoder delivers them. JavaScript has only 64-bit
+floating point, so there two whole numbers beyond 2^53 can already have become the
+same one; write such identifiers as text.
+
 ## Authority
 
 `catalog.json` is the single source of truth for the rule set. `regl-java` is

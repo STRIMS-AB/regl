@@ -1,8 +1,9 @@
 package dev.regl;
 
 import java.math.BigDecimal;
-import java.net.URI;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -246,6 +247,30 @@ public final class RuleEvaluators {
         return Math.max(0, new BigDecimal(value.toString()).stripTrailingZeros().scale());
     }
 
+    /**
+     * The value in a form whose {@code equals} is the equality of regl-spec/README.md:
+     * 1 and 1.0 are the same number, also inside a list or an object.
+     */
+    private static Object comparable(Object value) {
+        if (value instanceof Number n) {
+            double d = n.doubleValue();
+            // A BigDecimal beyond the range of a double is still a number
+            if ((n instanceof Double || n instanceof Float) && (Double.isNaN(d) || Double.isInfinite(d))) return d;
+            return new BigDecimal(n.toString()).stripTrailingZeros();
+        }
+        if (value instanceof List<?> list) {
+            List<Object> items = new ArrayList<>(list.size());
+            for (Object item : list) items.add(comparable(item));
+            return items;
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> entries = new HashMap<>();
+            map.forEach((key, item) -> entries.put(key, comparable(item)));
+            return entries;
+        }
+        return value;
+    }
+
     private static <P> void reg(String code, String name, String desc, Class<P> paramType, TargetType targetType,
                                 BiPredicate<Object, P> test, Message<P> message) {
         EVALUATORS.put(code, new RuleEvaluator<P>() {
@@ -324,16 +349,8 @@ public final class RuleEvaluators {
                 (field, value, p) -> "Value must end with '" + p + "'.");
         regFlag("email", "Email Address", "Requires a valid email address format.", TargetType.STRING, value -> EMAIL_PATTERN.find((String) value),
                 (field, value, p) -> "Value is not a valid email address.");
-        regFlag("url", "URL", "Requires a valid HTTP or HTTPS URL.", TargetType.STRING, value -> {
-            String s = (String) value;
-            try {
-                URI uri = URI.create(s);
-                return uri.getScheme() != null
-                        && (uri.getScheme().equalsIgnoreCase("http") || uri.getScheme().equalsIgnoreCase("https"));
-            } catch (Exception e) {
-                return false;
-            }
-        }, (field, value, p) -> "Value must be a valid HTTP or HTTPS URL.");
+        regFlag("url", "URL", "Requires a valid HTTP or HTTPS URL.", TargetType.STRING, value -> Urls.isHttpUrl((String) value),
+                (field, value, p) -> "Value must be a valid HTTP or HTTPS URL.");
         regFlag("uuid", "UUID", "Requires a valid UUID format.", TargetType.STRING, value -> UUID_PATTERN.find((String) value),
                 (field, value, p) -> "Value is not a valid UUID format.");
         regFlag("languageCode", "Language Code", "Requires a well-formed BCP-47 language tag.", TargetType.STRING, value -> LANG_TAG_PATTERN.find((String) value),
@@ -456,7 +473,8 @@ public final class RuleEvaluators {
         reg("unique", "Unique Items", "Requires all items in the list to be distinct.", Void.class, TargetType.LIST,
                 (value, p) -> {
                     Collection<?> c = (Collection<?>) value;
-                    Set<Object> set = new HashSet<>(c);
+                    Set<Object> set = new HashSet<>();
+                    for (Object item : c) set.add(comparable(item));
                     return set.size() == c.size();
                 },
                 (field, value, p) -> "All elements in list '" + field + "' must be unique.");
