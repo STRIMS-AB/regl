@@ -60,6 +60,58 @@ class ReglTest {
     }
 
     @Nested
+    @DisplayName("a malformed JSON file is one line: the reason, line and column (§14)")
+    class MalformedJson {
+
+        private Run run(Path dir, String schema, String document) throws Exception {
+            Run run = new Run(write(dir, "schema.json", schema).toString(),
+                    write(dir, "doc.json", document).toString(), null, false, false);
+            assertEquals(2, run.exit);
+            assertEquals(1, run.err.lines().count(), run.err);
+            for (String internal : List.of("Source", "Feature", "java.lang", "`")) {
+                assertFalse(run.err.contains(internal), run.err);
+            }
+            return run;
+        }
+
+        @Test
+        @DisplayName("a document")
+        void document(@TempDir Path dir) throws Exception {
+            Run run = run(dir, SCHEMA, "{\n  \"name\": }");
+
+            assertTrue(run.err.startsWith("regl: Invalid JSON document: Unexpected character"), run.err);
+            assertTrue(run.err.endsWith(" at line 2, column 11."), run.err);
+        }
+
+        @Test
+        @DisplayName("a schema")
+        void schema(@TempDir Path dir) throws Exception {
+            Run run = run(dir, "{\n  \"fields\": {},\n  \"fields\": {}\n}", "{}");
+
+            assertTrue(run.err.startsWith("regl: Invalid JSON schema: Duplicate field 'fields' at line 3, "), run.err);
+        }
+
+        @Test
+        @DisplayName("a limit of the parser, which has no position")
+        void tooDeep(@TempDir Path dir) throws Exception {
+            Run run = run(dir, SCHEMA, "[".repeat(1100));
+
+            assertTrue(run.err.endsWith("exceeds the maximum allowed (1000)."), run.err);
+        }
+
+        @Test
+        @DisplayName("each kind of message the parser words around itself")
+        void parserWording(@TempDir Path dir) throws Exception {
+            for (String text : List.of("{\"a\": 1", "[1, 2", "{} {}", "", "{\"a\": NaN}", "// no\n{}",
+                    "\"open", "{\"a\": tru}")) {
+                Run run = run(dir, SCHEMA, text);
+
+                assertTrue(run.err.matches("regl: Invalid JSON document: .* at line \\d+, column \\d+\\."), run.err);
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("exit codes")
     class ExitCodes {
 

@@ -71,11 +71,11 @@ class MainTest {
 
         assertEquals(2, Regl.validate(goodSchema.toString(), badDocument.toString(),
                 null, false, false, false, ignored, errors));
-        assertTrue(loadErrors.toString(StandardCharsets.UTF_8).contains("line: 2"), loadErrors.toString());
+        assertTrue(loadErrors.toString(StandardCharsets.UTF_8).contains(" at line 2, column "), loadErrors.toString());
 
         loadErrors.reset();
         assertEquals(2, Regl.validate(badSchema.toString(), goodDocument.toString(),
                 null, false, false, false, ignored, errors));
-        assertTrue(loadErrors.toString(StandardCharsets.UTF_8).contains("line: 2"), loadErrors.toString());
+        assertTrue(loadErrors.toString(StandardCharsets.UTF_8).contains(" at line 2, column "), loadErrors.toString());
     }
 }
